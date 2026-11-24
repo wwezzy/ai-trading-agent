@@ -7,6 +7,9 @@ from typing import Any
 D = Decimal
 ZERO = D("0")
 ONE = D("1")
+PROFIT_PROBABILITY_FLOOR = D("0.90")
+LEGACY_PROBABILITY_VERSION = ("paper-net-profit-90-v1", "closed-analog-48-v1")
+EXPECTED_VALUE_VERSION = ("paper-net-expectancy-v2", "closed-analog-net-ev-48-v2")
 SYMBOLS = frozenset({"BTCUSDT", "ETHUSDT"})
 INTERVALS = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
 
@@ -86,10 +89,33 @@ class Intent:
     expires_at: int = 0
     limit_price: float | None = None
     take_profit: float | None = None
+    profit_probability: float | None = None
+    entry_regime: str | None = None
+
+
+def probability(value: Any) -> Decimal | None:
+    """Return a finite, unit-scale numeric probability suitable for an exact threshold check."""
+    if type(value) not in (float, int, Decimal):
+        return None
+    result = D(str(value)) if type(value) is float else D(value)
+    return result if result.is_finite() and ZERO <= result <= ONE else None
+
+
+def net_return_margin(expected: Any, uncertainty: Any) -> Decimal:
+    if any(type(v) not in (int, float, Decimal) for v in (expected, uncertainty)):
+        raise ValueError("INVALID_NET_FORECAST")
+    expected, uncertainty = number(expected), number(uncertainty)
+    if uncertainty < ZERO:
+        raise ValueError("INVALID_NET_FORECAST")
+    return expected - uncertainty
+
+
+def valid_symbol(symbol: Any) -> bool:
+    return isinstance(symbol, str) and 2 <= len(symbol) <= 80 and symbol.isalnum()
 
 
 def quote_values(quote: Any, now: int, limits: RiskLimits) -> tuple:
-    if getattr(quote, "symbol", None) not in SYMBOLS:
+    if not valid_symbol(getattr(quote, "symbol", None)):
         raise ValueError("UNKNOWN_SYMBOL")
     bid, ask, bid_qty, ask_qty = (number(getattr(quote, k, None)) for k in ("bid", "ask", "bid_qty", "ask_qty"))
     ts = number(getattr(quote, "ts", None))
@@ -109,6 +135,34 @@ def market_rules(rules: Any) -> tuple:
 
 def floor_step(amount: Decimal, step: Decimal) -> Decimal:
     return (amount / step).to_integral_value(rounding=ROUND_FLOOR) * step
+
+
+def ceil_step(amount: Decimal, step: Decimal) -> Decimal:
+    return (amount / step).to_integral_value(rounding=ROUND_CEILING) * step
+
+
+def sell_without_dust(held: Decimal, offered: Decimal, minimum: Decimal, step: Decimal) -> Decimal:
+    """Cap a partial sale so a valid lot remains at the current executable price."""
+    tradable = floor_step(held, step)
+    if offered == tradable or offered <= ZERO:
+        return offered
+    if tradable - offered >= minimum:
+        return offered
+    adjusted = tradable - minimum
+    if adjusted < minimum:
+        raise ValueError("PARTIAL_EXIT_WOULD_LEAVE_DUST")
+    return adjusted
+
+
+def cap_order_size(qty: Decimal, price: Decimal, rules: Any) -> Decimal:
+    for field in ("max_qty", "max_notional"):
+        value = getattr(rules, field, None)
+        if value is not None:
+            limit = number(value)
+            if limit <= ZERO:
+                raise ValueError("INVALID_MARKET_RULES")
+            qty = min(qty, limit if field == "max_qty" else limit / price)
+    return qty
 
 
 def execution_price(book: Decimal, slip: Decimal, tick: Decimal, buy: bool) -> Decimal:

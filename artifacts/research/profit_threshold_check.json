@@ -1,0 +1,192 @@
+{
+  "mode": "RETROSPECTIVE_FORECAST_CHECK",
+  "strategy": "paper-net-profit-90-v1",
+  "model": "closed-analog-48-v1",
+  "decision_start_utc": "2026-04-08T00:00:00+00:00",
+  "decision_end_exclusive_utc": "2026-11-01T00:00:00+00:00",
+  "interval": "1h",
+  "probability_comparison": "strictly_greater_than",
+  "threshold": 0.9,
+  "assumptions": {
+    "fee_per_side": 0.001,
+    "slippage_per_side": 0.0005,
+    "full_spread_proxy": 0.0002,
+    "price_tick": 0.01,
+    "actual_historical_depth_available": false,
+    "portfolio_simulated": false
+  },
+  "assets": {
+    "BTCUSDT": {
+      "source_sha256": "408e87394909a92386bc67c66df90b77c5e274c9984ffad8e32280c947a5ae82",
+      "decision_hours": 4968,
+      "unavailable_reasons": {
+        "insufficient comparable completed setups": 43
+      },
+      "online_prefix_crosschecks": 20,
+      "all": {
+        "forecasts": 4925,
+        "mean_forecast": 0.26708223350253807,
+        "outcomes": 4921,
+        "profitable_outcomes": 1267,
+        "realized_profitable_fraction": 0.2574679943100996,
+        "mean_hypothetical_net_return": -0.0032520816833323278
+      },
+      "max_forecast": {
+        "decision_utc": "2026-05-06T20:00:00+00:00",
+        "probability": 0.5,
+        "expected_net_return": -0.0003586581407425936,
+        "uncertainty": 0.0011026678917010495,
+        "analogs": 48,
+        "action": "NO_TRADE",
+        "realized_net_return": -0.0034134565806830386
+      },
+      "positive_net_edge_hours_before_probability_filter": 1,
+      "above_threshold": {
+        "forecasts": 0,
+        "mean_forecast": null,
+        "outcomes": 0,
+        "profitable_outcomes": 0,
+        "realized_profitable_fraction": null,
+        "mean_hypothetical_net_return": null
+      },
+      "entry_candidates_before_portfolio_risk_checks": {
+        "forecasts": 0,
+        "mean_forecast": null,
+        "outcomes": 0,
+        "profitable_outcomes": 0,
+        "realized_profitable_fraction": null,
+        "mean_hypothetical_net_return": null
+      },
+      "threshold_crossings": [],
+      "calibration_bins": {
+        "[0,0.4)": {
+          "forecasts": 4807,
+          "mean_forecast": 0.2635489910547119,
+          "outcomes": 4803,
+          "profitable_outcomes": 1238,
+          "realized_profitable_fraction": 0.2577555694357693,
+          "mean_hypothetical_net_return": -0.003260930529885986
+        },
+        "[0.4,0.6)": {
+          "forecasts": 118,
+          "mean_forecast": 0.4110169491525424,
+          "outcomes": 118,
+          "profitable_outcomes": 29,
+          "realized_profitable_fraction": 0.2457627118644068,
+          "mean_hypothetical_net_return": -0.0028919036325084154
+        },
+        "[0.6,0.8)": {
+          "forecasts": 0,
+          "mean_forecast": null,
+          "outcomes": 0,
+          "profitable_outcomes": 0,
+          "realized_profitable_fraction": null,
+          "mean_hypothetical_net_return": null
+        },
+        "[0.8,0.9]": {
+          "forecasts": 0,
+          "mean_forecast": null,
+          "outcomes": 0,
+          "profitable_outcomes": 0,
+          "realized_profitable_fraction": null,
+          "mean_hypothetical_net_return": null
+        },
+        "(0.9,1]": {
+          "forecasts": 0,
+          "mean_forecast": null,
+          "outcomes": 0,
+          "profitable_outcomes": 0,
+          "realized_profitable_fraction": null,
+          "mean_hypothetical_net_return": null
+        }
+      },
+      "binary_brier": 0.19448299126193863
+    },
+    "ETHUSDT": {
+      "source_sha256": "8d5799feb79dcf44e192f37f18d6f0774d8aeb81f24fb607e1d47637d6643715",
+      "decision_hours": 4968,
+      "unavailable_reasons": {
+        "insufficient comparable completed setups": 66
+      },
+      "online_prefix_crosschecks": 20,
+      "all": {
+        "forecasts": 4902,
+        "mean_forecast": 0.30896776825785394,
+        "outcomes": 4898,
+        "profitable_outcomes": 1477,
+        "realized_profitable_fraction": 0.30155165373621884,
+        "mean_hypothetical_net_return": -0.0032196535362352566
+      },
+      "max_forecast": {
+        "decision_utc": "2026-09-04T20:00:00+00:00",
+        "probability": 0.52,
+        "expected_net_return": -0.0021663984919829057,
+        "uncertainty": 0.0012587810029650022,
+        "analogs": 48,
+        "action": "NO_TRADE",
+        "realized_net_return": -0.003196093379340903
+      },
+      "positive_net_edge_hours_before_probability_filter": 1,
+      "above_threshold": {
+        "forecasts": 0,
+        "mean_forecast": null,
+        "outcomes": 0,
+        "profitable_outcomes": 0,
+        "realized_profitable_fraction": null,
+        "mean_hypothetical_net_return": null
+      },
+      "entry_candidates_before_portfolio_risk_checks": {
+        "forecasts": 0,
+        "mean_forecast": null,
+        "outcomes": 0,
+        "profitable_outcomes": 0,
+        "realized_profitable_fraction": null,
+        "mean_hypothetical_net_return": null
+      },
+      "threshold_crossings": [],
+      "calibration_bins": {
+        "[0,0.4)": {
+          "forecasts": 4391,
+          "mean_forecast": 0.2957412890002277,
+          "outcomes": 4387,
+          "profitable_outcomes": 1315,
+          "realized_profitable_fraction": 0.29974925917483475,
+          "mean_hypothetical_net_return": -0.0032115571033288896
+        },
+        "[0.4,0.6)": {
+          "forecasts": 511,
+          "mean_forecast": 0.4226223091976517,
+          "outcomes": 511,
+          "profitable_outcomes": 162,
+          "realized_profitable_fraction": 0.31702544031311153,
+          "mean_hypothetical_net_return": -0.003289162442615357
+        },
+        "[0.6,0.8)": {
+          "forecasts": 0,
+          "mean_forecast": null,
+          "outcomes": 0,
+          "profitable_outcomes": 0,
+          "realized_profitable_fraction": null,
+          "mean_hypothetical_net_return": null
+        },
+        "[0.8,0.9]": {
+          "forecasts": 0,
+          "mean_forecast": null,
+          "outcomes": 0,
+          "profitable_outcomes": 0,
+          "realized_profitable_fraction": null,
+          "mean_hypothetical_net_return": null
+        },
+        "(0.9,1]": {
+          "forecasts": 0,
+          "mean_forecast": null,
+          "outcomes": 0,
+          "profitable_outcomes": 0,
+          "realized_profitable_fraction": null,
+          "mean_hypothetical_net_return": null
+        }
+      },
+      "binary_brier": 0.21376831359738668
+    }
+  }
+}

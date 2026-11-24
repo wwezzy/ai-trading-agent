@@ -1,0 +1,387 @@
+{
+  "mode": "RETROSPECTIVE_JOINT_PAPER_PORTFOLIO",
+  "strategy": "paper-net-expectancy-v2",
+  "model": "closed-analog-net-ev-48-v2",
+  "start_utc": "2026-04-08T00:00:00+00:00",
+  "end_exclusive_utc": "2026-11-01T00:00:00+00:00",
+  "days": 207,
+  "model_lookback_hours": 500,
+  "cash_benchmark_yield": 0,
+  "risk": {
+    "risk_per_trade": 0.005,
+    "max_exposure": 0.5,
+    "daily_loss": 0.02,
+    "weekly_loss": 0.04,
+    "drawdown": 0.08,
+    "consecutive_losses": 3,
+    "cooldown_seconds": 86400,
+    "quote_age_seconds": 15,
+    "failure_limit": 3,
+    "failure_pause_seconds": 300,
+    "max_spread": 0.003,
+    "max_gap": 0.02,
+    "fee_rate": 0.001,
+    "slippage": 0.0005,
+    "min_stop": 0.01,
+    "max_stop": 0.05
+  },
+  "source_sha256": {
+    "BTCUSDT": "408e87394909a92386bc67c66df90b77c5e274c9984ffad8e32280c947a5ae82",
+    "ETHUSDT": "8d5799feb79dcf44e192f37f18d6f0774d8aeb81f24fb607e1d47637d6643715"
+  },
+  "market_rule_proxies": {
+    "BTCUSDT": {
+      "min_qty": 1e-05,
+      "step_size": 1e-05,
+      "min_notional": 5.0,
+      "tick_size": 0.01,
+      "max_qty": null,
+      "max_notional": null
+    },
+    "ETHUSDT": {
+      "min_qty": 0.0001,
+      "step_size": 0.0001,
+      "min_notional": 5.0,
+      "tick_size": 0.01,
+      "max_qty": null,
+      "max_notional": null
+    }
+  },
+  "book_depth_fraction_of_last_closed_hour_volume": 0.0001,
+  "entry_hour_open_and_single_position": true,
+  "actual_historical_depth_available": false,
+  "sampled_marks": [
+    "open",
+    "low_or_protective_stop",
+    "close"
+  ],
+  "scenarios": {
+    "base": {
+      "fee_rate_per_side": 0.001,
+      "slippage_per_side": 0.0005,
+      "full_spread": 0.0002,
+      "assets": {
+        "BTCUSDT": {
+          "evaluations": 4968,
+          "complete_estimates": 4925,
+          "model_candidates": 1,
+          "online_candidates": 1,
+          "chronological_crosschecks": 21,
+          "max_net_edge": 0.0002176281078873285
+        },
+        "ETHUSDT": {
+          "evaluations": 4968,
+          "complete_estimates": 4902,
+          "model_candidates": 1,
+          "online_candidates": 1,
+          "chronological_crosschecks": 21,
+          "max_net_edge": 0.0004412296494056009
+        }
+      },
+      "candidate_hours": 2,
+      "candidates": [
+        {
+          "symbol": "ETHUSDT",
+          "decision_utc": "2026-04-19T14:00:00+00:00",
+          "profit_probability": 0.48,
+          "expected_net_return": 0.0020952751109924173,
+          "uncertainty": 0.0016540454615868163,
+          "net_edge": 0.0004412296494056009,
+          "stop_fraction": 0.012468625329781479,
+          "sample_size": 48
+        },
+        {
+          "symbol": "BTCUSDT",
+          "decision_utc": "2026-08-27T17:00:00+00:00",
+          "profit_probability": 0.42,
+          "expected_net_return": 0.0018021664775341173,
+          "uncertainty": 0.0015845383696467888,
+          "net_edge": 0.0002176281078873285,
+          "stop_fraction": 0.01406480062849043,
+          "sample_size": 48
+        }
+      ],
+      "portfolios": {
+        "20": {
+          "initial_usdt": 20,
+          "cash_benchmark_final_usdt": 20,
+          "ending_cash_usdt": 19.8680942741,
+          "ending_equity_marked_bid_usdt": 19.8680942741,
+          "net_pnl_vs_cash_usdt": -0.13190572590000116,
+          "net_return_fraction": -0.006595286295000058,
+          "gross_pnl_before_modeled_costs_usdt": -0.09380846200283344,
+          "direct_costs_usdt": {
+            "fee": 0.0237874259,
+            "spread_cost": 0.00237873695379984,
+            "slippage_cost": 0.01193110104336788
+          },
+          "total_costs_usdt": 0.03809726389716772,
+          "turnover_usdt": 23.7874259,
+          "max_marked_drawdown_fraction": 0.0073868709,
+          "buys": 2,
+          "sell_fills": 2,
+          "closed_positions": 2,
+          "wins": 0,
+          "losses": 2,
+          "gross_profit_usdt": 0,
+          "gross_loss_usdt": 0.1319057259,
+          "profit_factor": 0.0,
+          "profit_factor_state": "finite",
+          "mean_net_pnl_usdt": -0.06595286295,
+          "rough_block_mean_ci95_usdt": null,
+          "open_position": null,
+          "candidate_rejections": {},
+          "entry_decisions": [
+            {
+              "utc": "2026-04-19T14:00:00+00:00",
+              "symbol": "ETHUSDT",
+              "status": "FILLED",
+              "reason": "positive net expectancy above uncertainty"
+            },
+            {
+              "utc": "2026-08-27T17:00:00+00:00",
+              "symbol": "BTCUSDT",
+              "status": "FILLED",
+              "reason": "positive net expectancy above uncertainty"
+            }
+          ],
+          "fills": [
+            {
+              "timestamp": 1776607200,
+              "action": "BUY",
+              "symbol": "ETHUSDT",
+              "price": 2340.08,
+              "qty": 0.0027,
+              "fee": 0.006318216,
+              "spread_cost": 0.0006314409,
+              "slippage_cost": 0.0031755591,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1776616200,
+              "action": "SELL",
+              "symbol": "ETHUSDT",
+              "price": 2309.74,
+              "qty": 0.0027,
+              "fee": 0.006236298,
+              "spread_cost": 0.00062400605379984,
+              "slippage_cost": 0.00313853194336788,
+              "reason": "STOP_LOSS",
+              "position_pnl": -0.094472514
+            },
+            {
+              "timestamp": 1787850000,
+              "action": "BUY",
+              "symbol": "BTCUSDT",
+              "price": 80422.23,
+              "qty": 7e-05,
+              "fee": 0.0056295561,
+              "spread_cost": 0.000562618,
+              "slippage_cost": 0.002813482,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1787864400,
+              "action": "SELL",
+              "symbol": "BTCUSDT",
+              "price": 80047.94,
+              "qty": 7e-05,
+              "fee": 0.0056033558,
+              "spread_cost": 0.000560672,
+              "slippage_cost": 0.002803528,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -0.0374332119
+            }
+          ]
+        },
+        "1000": {
+          "initial_usdt": 1000,
+          "cash_benchmark_final_usdt": 1000,
+          "ending_cash_usdt": 993.3164461254,
+          "ending_equity_marked_bid_usdt": 993.3164461254,
+          "net_pnl_vs_cash_usdt": -6.683553874599966,
+          "net_return_fraction": -0.006683553874599965,
+          "gross_pnl_before_modeled_costs_usdt": -4.748460507772573,
+          "direct_costs_usdt": {
+            "fee": 1.2082536745999999,
+            "spread_cost": 0.12082508214922896,
+            "slippage_cost": 0.6060146100781637
+          },
+          "total_costs_usdt": 1.9350933668273926,
+          "turnover_usdt": 1208.2536746,
+          "max_marked_drawdown_fraction": 0.007493231842,
+          "buys": 2,
+          "sell_fills": 2,
+          "closed_positions": 2,
+          "wins": 0,
+          "losses": 2,
+          "gross_profit_usdt": 0,
+          "gross_loss_usdt": 6.6835538746,
+          "profit_factor": 0.0,
+          "profit_factor_state": "finite",
+          "mean_net_pnl_usdt": -3.3417769373,
+          "rough_block_mean_ci95_usdt": null,
+          "open_position": null,
+          "candidate_rejections": {},
+          "entry_decisions": [
+            {
+              "utc": "2026-04-19T14:00:00+00:00",
+              "symbol": "ETHUSDT",
+              "status": "FILLED",
+              "reason": "positive net expectancy above uncertainty"
+            },
+            {
+              "utc": "2026-08-27T17:00:00+00:00",
+              "symbol": "BTCUSDT",
+              "status": "FILLED",
+              "reason": "positive net expectancy above uncertainty"
+            }
+          ],
+          "fills": [
+            {
+              "timestamp": 1776607200,
+              "action": "BUY",
+              "symbol": "ETHUSDT",
+              "price": 2340.08,
+              "qty": 0.1363,
+              "fee": 0.318952904,
+              "spread_cost": 0.0318760721,
+              "slippage_cost": 0.1603069279,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1776616200,
+              "action": "SELL",
+              "symbol": "ETHUSDT",
+              "price": 2309.74,
+              "qty": 0.1363,
+              "fee": 0.314817562,
+              "spread_cost": 0.03150075004922896,
+              "slippage_cost": 0.15843774217816373,
+              "reason": "STOP_LOSS",
+              "position_pnl": -4.769112466
+            },
+            {
+              "timestamp": 1787850000,
+              "action": "BUY",
+              "symbol": "BTCUSDT",
+              "price": 80422.23,
+              "qty": 0.00358,
+              "fee": 0.2879115834,
+              "spread_cost": 0.028773892,
+              "slippage_cost": 0.143889508,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1787864400,
+              "action": "SELL",
+              "symbol": "BTCUSDT",
+              "price": 80047.94,
+              "qty": 0.00358,
+              "fee": 0.2865716252,
+              "spread_cost": 0.028674368,
+              "slippage_cost": 0.143380432,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -1.9144414086
+            }
+          ]
+        }
+      }
+    },
+    "double_costs": {
+      "fee_rate_per_side": 0.002,
+      "slippage_per_side": 0.001,
+      "full_spread": 0.0004,
+      "assets": {
+        "BTCUSDT": {
+          "evaluations": 4968,
+          "complete_estimates": 4925,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 20,
+          "max_net_edge": -0.0029608943370610483
+        },
+        "ETHUSDT": {
+          "evaluations": 4968,
+          "complete_estimates": 4902,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 20,
+          "max_net_edge": -0.002754879507288842
+        }
+      },
+      "candidate_hours": 0,
+      "candidates": [],
+      "portfolios": {
+        "20": {
+          "initial_usdt": 20,
+          "cash_benchmark_final_usdt": 20,
+          "ending_cash_usdt": 20.0,
+          "ending_equity_marked_bid_usdt": 20.0,
+          "net_pnl_vs_cash_usdt": 0.0,
+          "net_return_fraction": 0.0,
+          "gross_pnl_before_modeled_costs_usdt": 0.0,
+          "direct_costs_usdt": {
+            "fee": 0,
+            "spread_cost": 0,
+            "slippage_cost": 0
+          },
+          "total_costs_usdt": 0,
+          "turnover_usdt": 0,
+          "max_marked_drawdown_fraction": 0.0,
+          "buys": 0,
+          "sell_fills": 0,
+          "closed_positions": 0,
+          "wins": 0,
+          "losses": 0,
+          "gross_profit_usdt": 0,
+          "gross_loss_usdt": 0,
+          "profit_factor": null,
+          "profit_factor_state": "no_positive_or_negative_outcomes",
+          "mean_net_pnl_usdt": null,
+          "rough_block_mean_ci95_usdt": null,
+          "open_position": null,
+          "candidate_rejections": {},
+          "entry_decisions": [],
+          "fills": []
+        },
+        "1000": {
+          "initial_usdt": 1000,
+          "cash_benchmark_final_usdt": 1000,
+          "ending_cash_usdt": 1000.0,
+          "ending_equity_marked_bid_usdt": 1000.0,
+          "net_pnl_vs_cash_usdt": 0.0,
+          "net_return_fraction": 0.0,
+          "gross_pnl_before_modeled_costs_usdt": 0.0,
+          "direct_costs_usdt": {
+            "fee": 0,
+            "spread_cost": 0,
+            "slippage_cost": 0
+          },
+          "total_costs_usdt": 0,
+          "turnover_usdt": 0,
+          "max_marked_drawdown_fraction": 0.0,
+          "buys": 0,
+          "sell_fills": 0,
+          "closed_positions": 0,
+          "wins": 0,
+          "losses": 0,
+          "gross_profit_usdt": 0,
+          "gross_loss_usdt": 0,
+          "profit_factor": null,
+          "profit_factor_state": "no_positive_or_negative_outcomes",
+          "mean_net_pnl_usdt": null,
+          "rough_block_mean_ci95_usdt": null,
+          "open_position": null,
+          "candidate_rejections": {},
+          "entry_decisions": [],
+          "fills": []
+        }
+      }
+    }
+  }
+}

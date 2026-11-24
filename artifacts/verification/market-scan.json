@@ -1,0 +1,119 @@
+{
+  "observed_utc": "2026-11-24T05:41:36+00:00",
+  "market_data": "Binance Spot public",
+  "execution": "PAPER",
+  "strategy": "paper-net-profit-90-v1",
+  "model": "closed-analog-48-v1",
+  "catalog": 1375,
+  "quote_assets": [
+    "AED",
+    "ARS",
+    "BNB",
+    "BRL",
+    "BTC",
+    "COP",
+    "ETH",
+    "EUR",
+    "EURI",
+    "FDUSD",
+    "IDR",
+    "JPY",
+    "KZT",
+    "MXN",
+    "RLUSD",
+    "SOL",
+    "THB",
+    "TRY",
+    "U",
+    "USD",
+    "USD1",
+    "USDC",
+    "USDS",
+    "USDT",
+    "XRP",
+    "ZAR"
+  ],
+  "eligible": 780,
+  "checked": 780,
+  "with_estimate": 376,
+  "above_threshold": 0,
+  "leaders": [
+    {
+      "symbol": "FFUSDT",
+      "base": "FF",
+      "quote_asset": "USDT",
+      "bridge": null,
+      "profit_probability": 0.44,
+      "sample_size": 48,
+      "wins": 21,
+      "reason": "net profit probability at or below threshold",
+      "expected_net_return": -0.0028917911945508016,
+      "evaluated_at": 1795498895
+    },
+    {
+      "symbol": "SOXSBUSDT",
+      "base": "SOXSB",
+      "quote_asset": "USDT",
+      "bridge": null,
+      "profit_probability": 0.42,
+      "sample_size": 48,
+      "wins": 20,
+      "reason": "net profit probability at or below threshold",
+      "expected_net_return": -0.002792135925462798,
+      "evaluated_at": 1795498895
+    },
+    {
+      "symbol": "AUDIOUSDT",
+      "base": "AUDIO",
+      "quote_asset": "USDT",
+      "bridge": null,
+      "profit_probability": 0.36,
+      "sample_size": 48,
+      "wins": 17,
+      "reason": "net profit probability at or below threshold",
+      "expected_net_return": -0.0034337473863740053,
+      "evaluated_at": 1795498895
+    },
+    {
+      "symbol": "MUBARAKUSDT",
+      "base": "MUBARAK",
+      "quote_asset": "USDT",
+      "bridge": null,
+      "profit_probability": 0.36,
+      "sample_size": 48,
+      "wins": 17,
+      "reason": "net profit probability at or below threshold",
+      "expected_net_return": -0.007568565480446698,
+      "evaluated_at": 1795498895
+    },
+    {
+      "symbol": "ACEUSDT",
+      "base": "ACE",
+      "quote_asset": "USDT",
+      "bridge": null,
+      "profit_probability": 0.36,
+      "sample_size": 48,
+      "wins": 17,
+      "reason": "net profit probability at or below threshold",
+      "expected_net_return": -0.007108227928144191,
+      "evaluated_at": 1795498895
+    }
+  ],
+  "accounts": {
+    "primary": {
+      "fill_count": 0,
+      "equity": 20.0
+    },
+    "scale": {
+      "fill_count": 0,
+      "equity": 1000.0
+    }
+  },
+  "exclusions": {
+    "already_settlement_asset": 11,
+    "no_usdt_conversion": 27,
+    "depth_or_minimum": 8,
+    "spread_or_conversion_cost": 244,
+    "missing_book_or_route_constraints": 305
+  }
+}

@@ -1,4 +1,5 @@
 """Keyless Binance spot data. Times throughout this module are UTC Unix seconds."""
+
 from __future__ import annotations
 
 import json
@@ -59,10 +60,17 @@ class MarketRules:
     step_size: float
     min_notional: float
     tick_size: float = 0.0
+    max_qty: float | None = None
+    max_notional: float | None = None
 
 
 def verify_symbol(symbol: str) -> None:
-    if symbol not in SYMBOLS:
+    if (
+        not isinstance(symbol, str)
+        or not 4 <= len(symbol) <= 56
+        or not symbol.isalnum()
+        or symbol != symbol.upper()
+    ):
         raise DataError("unsupported spot symbol")
 
 
@@ -133,6 +141,7 @@ class PublicMarket:
 
     def _request(self, path: str, **params: str | int) -> Any:
         url = self.REST + path + "?" + urlencode(params)
+        cap = 20_000_000 if path == "exchangeInfo" and "symbol" not in params else 3_000_000
         request = Request(url, headers={"User-Agent": "ai-trading-agent/1", "Cache-Control": "no-cache"})
         for attempt in range(3):
             with self._lock:
@@ -150,8 +159,8 @@ class PublicMarket:
                         max_age = 5 if path in ("ticker/bookTicker", "depth") else 30
                         if not -5 <= age <= max_age:
                             raise DataError("stale or future HTTP response time")
-                    raw = response.read(2_000_001)
-                if len(raw) > 2_000_000:
+                    raw = response.read(cap + 1)
+                if len(raw) > cap:
                     raise DataError("oversized market response")
                 return json.loads(raw)
             except HTTPError as exc:
@@ -194,8 +203,14 @@ class PublicMarket:
             raise DataError("top of book response exceeded freshness budget")
         if row["symbol"] != symbol:
             raise DataError("quote symbol mismatch")
-        quote = Quote(symbol, float(row["bidPrice"]), float(row["askPrice"]),
-                      float(row["bidQty"]), float(row["askQty"]), int(time.time()))
+        quote = Quote(
+            symbol,
+            float(row["bidPrice"]),
+            float(row["askPrice"]),
+            float(row["bidQty"]),
+            float(row["askQty"]),
+            int(time.time()),
+        )
         verify_quote(quote)
         return quote
 
@@ -208,8 +223,11 @@ class PublicMarket:
         asks = [(float(p), float(q)) for p, q in row["asks"]]
         for side, reverse in ((bids, True), (asks, False)):
             prices = [p for p, q in side]
-            if (not side or any(not math.isfinite(x) or x <= 0 for level in side for x in level)
-                    or prices != sorted(set(prices), reverse=reverse)):
+            if (
+                not side
+                or any(not math.isfinite(x) or x <= 0 for level in side for x in level)
+                or prices != sorted(set(prices), reverse=reverse)
+            ):
                 raise DataError("invalid book levels")
         if bids[0][0] >= asks[0][0]:
             raise DataError("crossed book")
@@ -220,9 +238,16 @@ class PublicMarket:
         rows = self._request("exchangeInfo", symbol=symbol)["symbols"]
         if len(rows) != 1:
             raise DataError("unexpected exchange info")
-        row = rows[0]
-        if (row["symbol"] != symbol or row["status"] != "TRADING" or
-                not row["isSpotTradingAllowed"] or "MARKET" not in row["orderTypes"]):
+        return self.rules_from_row(symbol, rows[0])
+
+    @staticmethod
+    def rules_from_row(symbol: str, row: dict) -> MarketRules:
+        if (
+            row["symbol"] != symbol
+            or row["status"] != "TRADING"
+            or not row["isSpotTradingAllowed"]
+            or "MARKET" not in row["orderTypes"]
+        ):
             raise DataError("spot market unavailable")
         filters = {f["filterType"]: f for f in row["filters"]}
         lot = filters["LOT_SIZE"]
@@ -234,9 +259,70 @@ class PublicMarket:
         # The supported symbols have one effective step. Remain conservative if that changes.
         if min(steps) > 0 and steps[0] != steps[1]:
             raise DataError("incompatible lot steps")
-        rules = MarketRules(max(float(lot["minQty"]), float(market_lot.get("minQty", 0))),
-                            max(steps), max(notionals), float(filters["PRICE_FILTER"]["tickSize"]))
-        if not all(math.isfinite(x) and x > 0 for x in
-                   (rules.min_qty, rules.step_size, rules.min_notional, rules.tick_size)):
+        maxima = [float(f["maxQty"]) for f in (lot, market_lot) if float(f.get("maxQty", 0)) > 0]
+        notional_cap = filters.get("NOTIONAL", {})
+        maximum = float(notional_cap.get("maxNotional", 0))
+        rules = MarketRules(
+            max(float(lot["minQty"]), float(market_lot.get("minQty", 0))),
+            max(steps),
+            max(notionals),
+            float(filters["PRICE_FILTER"]["tickSize"]),
+            min(maxima, default=None),
+            maximum or None,
+        )
+        if not all(
+            math.isfinite(x) and x > 0
+            for x in (rules.min_qty, rules.step_size, rules.min_notional, rules.tick_size)
+        ):
             raise DataError("invalid lot or notional rules")
         return rules
+
+    def spot_listings(self) -> dict[str, "Listing"]:
+        rows = self._request("exchangeInfo", symbolStatus="TRADING", showPermissionSets="false")["symbols"]
+        result = {}
+        for row in rows:
+            try:
+                symbol = row["symbol"]
+                verify_symbol(symbol)
+                base, quote = row["baseAsset"], row["quoteAsset"]
+                if base + quote != symbol or not base or not quote:
+                    continue
+                result[symbol] = Listing(symbol, base, quote, self.rules_from_row(symbol, row))
+            except (DataError, KeyError, TypeError, ValueError):
+                continue
+        if not result:
+            raise DataError("no eligible spot instruments")
+        return result
+
+    def books(self) -> dict[str, Quote]:
+        started = time.monotonic()
+        rows = self._request("ticker/bookTicker")
+        received = int(time.time())
+        if time.monotonic() - started > 5:
+            raise DataError("bulk book snapshot is stale")
+        result = {}
+        for row in rows:
+            try:
+                q = Quote(
+                    row["symbol"],
+                    float(row["bidPrice"]),
+                    float(row["askPrice"]),
+                    float(row["bidQty"]),
+                    float(row["askQty"]),
+                    received,
+                )
+                verify_quote(q)
+                result[q.symbol] = q
+            except (DataError, KeyError, TypeError, ValueError):
+                continue
+        if not result:
+            raise DataError("empty spot book")
+        return result
+
+
+@dataclass(frozen=True, slots=True)
+class Listing:
+    symbol: str
+    base: str
+    quote: str
+    rules: MarketRules

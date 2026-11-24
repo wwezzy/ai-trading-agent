@@ -7,14 +7,22 @@
 <button data-page="market"><span>⌁</span> Анализ рынка</button>
 <button data-page="risk"><span>◇</span> Риск-центр</button>
 <button data-page="trades"><span>⇄</span> Исполнения</button>
+<button data-page="real"><span>▤</span> Биржевой счёт</button>
 <button data-page="research"><span>⊞</span> Лаборатория</button>
 <button data-page="logs"><span>≡</span> Журнал</button></nav>
 <div class="side-foot"><span class="lamp"></span> Локальный терминал</div></aside>
-<main><header><div><span class="mode">PAPER</span><span class="context">Спот · USDT</span></div>
+<main><header><div><span class="mode" id="mode">PAPER</span><span class="context" id="context">Спот · USDT</span></div>
 <label class="account"><span>Портфель</span><select id="account"><option value="primary">Основной · 20 USDT</option><option value="scale">Масштаб · 1 000 USDT</option></select></label></header>
 <div class="content"><div class="title-row"><h1 id="title">Обзор портфеля</h1><span class="status" id="status">Подключение…</span></div>
 <div id="notice" role="status" aria-live="polite"></div><div id="view"></div></div>
-<footer>Контур <span>·</span> Виртуальное исполнение <span>·</span> Время UTC</footer></main>
+<footer>Контур <span>·</span> <b id="footer-mode">Виртуальное исполнение</b> <span>·</span> Время UTC</footer></main>
 <dialog id="access"><form method="dialog"><h2>Доступ оператора</h2><p>Команда <code>python -m backend.app token</code> выводит токен локального терминала.</p>
 <label>Токен <input type="password" autocomplete="off" id="token"></label><div class="actions"><button value="cancel">Отмена</button><button value="save" class="accent">Применить</button></div></form></dialog>
+<dialog id="statement"><form id="statement-form"><h2>Импорт выписки</h2>
+<p>Binance Kazakhstan</p>
+<label for="statement-file">CSV-файл · UTF-8 · до 480 КиБ</label><input id="statement-file" type="file" accept=".csv,text/csv" required>
+<details><summary>Поддерживаемые форматы</summary><p>Для просмотра операций выберите CSV из истории транзакций Binance с заголовком <code>User_ID,UTC_Time,Account,Operation,Coin,Change,Remark</code>.</p><p>Для расчёта результата нужен CSV с заголовком <code>timestamp,kind,amount_usdt,reference</code>. Время UTC в формате ISO, сумма в USDT, уникальный идентификатор строки. Начальный и конечный баланс задают строки <code>OPENING_EQUITY</code> и <code>CLOSING_EQUITY</code>. Для ввода и вывода используйте <code>DEPOSIT</code> и <code>WITHDRAWAL</code> с положительной суммой.</p></details>
+<label class="checkbox"><input id="flows-complete" type="checkbox">В выписке указаны все вводы и выводы за период</label>
+<p>В сводке показывается выписка с самым поздним окончанием периода. Отметка о полноте потоков нужна для расчёта PnL.</p><p id="import-feedback" aria-live="polite"></p>
+<div class="actions"><button type="button" id="cancel-import">Отмена</button><button type="submit" class="accent" id="submit-import">Импортировать</button></div></form></dialog>
 </body></html>

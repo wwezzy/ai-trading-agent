@@ -3,6 +3,7 @@
 import hmac
 import json
 import os
+import sqlite3
 import threading
 import time
 from collections import deque
@@ -26,7 +27,30 @@ def research_summary(interval="1h"):
     path = directory / "summary.json"
     if not path.is_file():
         return {"status": "NO_COMPLETED_EXPERIMENT", "results": []}
-    return json.loads(path.read_text(encoding="utf-8"))
+    archive = json.loads(path.read_text(encoding="utf-8"))
+    trials = []
+    for filename, label, days in (
+        ("net_expectancy_portfolio.json", "BTC, ETH", 207),
+        ("altcoin_expectancy.json", "BNB, SOL, XRP, ADA, DOGE, LINK", 61),
+    ):
+        source = ROOT / "artifacts/research" / filename
+        if source.is_file():
+            report = json.loads(source.read_bytes())
+            for capital, p in report["scenarios"]["base"]["portfolios"].items():
+                trials.append(
+                    {
+                        "assets": label,
+                        "days": days,
+                        "capital": float(capital),
+                        "closed": p["closed_positions"],
+                        "ending": p["ending_equity_marked_bid_usdt"],
+                        "pnl": p["net_pnl_vs_cash_usdt"],
+                        "net_return": p["net_return_fraction"],
+                        "max_drawdown": p["max_marked_drawdown_fraction"],
+                    }
+                )
+    archive["expectancy_trials"] = trials
+    return archive
 
 
 class PaperServer(ThreadingHTTPServer):
@@ -109,7 +133,7 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
-        if not self.check():
+        if not self.check(control=self.path == "/api/real-account"):
             return
         if self.path in ASSETS:
             filename, content_type = ASSETS[self.path]
@@ -120,13 +144,50 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, research_summary(self.path.split("/")[-1]))
             elif self.path in ("/api/status/primary", "/api/status/scale"):
                 self.reply(200, self.server.engine.view(self.path.split("/")[-1]))
+            elif self.path == "/api/real-account":
+                from backend.app.accounts.real import RealAccount
+                from backend.app.execution.binance_kz import read_live_status
+                from backend.app.execution.live_readiness import get_live_readiness
+
+                snapshot = RealAccount(self.server.engine.state).snapshot()
+                snapshot["readiness"] = get_live_readiness(self.server.engine.state)
+                snapshot["live_execution"] = read_live_status(self.server.engine.state)
+                self.reply(200, snapshot)
             else:
                 self.reply(404, {"error": "Unknown resource"})
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, TypeError, sqlite3.Error):
             self.reply(503, {"error": "Snapshot unavailable"})
+
+    def real_account_control(self):
+        from backend.app.accounts.real import RealAccount
+
+        try:
+            n = int(self.headers.get("Content-Length", -1))
+            if self.headers.get_content_type() != "application/json" or not 0 < n <= 512 * 1024:
+                raise ValueError("Требуется JSON размером до 512 КиБ.")
+            payload = json.loads(self.rfile.read(n))
+            account = RealAccount(self.server.engine.state)
+            if (
+                self.path.endswith("/import")
+                and isinstance(payload, dict)
+                and set(payload) == {"csv_text", "venue", "flows_complete"}
+            ):
+                data = account.import_statement(**payload)
+            elif self.path.endswith("/sync") and payload == {"venue": "binance_kz"}:
+                data = account.refresh_binance()
+            else:
+                raise ValueError("Проверьте площадку и поля запроса.")
+            self.reply(200, data)
+        except (ValueError, TypeError, KeyError) as exc:
+            self.reply(400, {"error": str(exc)[:200]})
+        except (OSError, sqlite3.Error):
+            self.reply(503, {"error": "Хранилище или площадка временно недоступны."})
 
     def do_POST(self):
         if not self.check(control=True):
+            return
+        if self.path in ("/api/real-account/import", "/api/real-account/sync"):
+            self.real_account_control()
             return
         if self.path == "/api/shutdown" and self.headers.get("Content-Length", "0") == "0":
             self.reply(200, {"status": "STOPPING"})

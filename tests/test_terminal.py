@@ -105,7 +105,7 @@ class TerminalTests(unittest.TestCase):
         self.engine = self.start_engine()
 
     def start_engine(self):
-        return Engine(self.folder, market=self.market, clock=lambda: self.market.now)
+        return Engine(self.folder, market=self.market, clock=lambda: self.market.now, probability_mode=False)
 
     def request(self, server, path, *, method="GET", body=None, headers=None):
         client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
@@ -203,12 +203,35 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(self.request(server, "/api/live")[0], 404)
         self.assertEqual(self.request(server, "/api/status/primary", headers={"Host": "invalid.example"})[0], 403)
 
+    def test_real_account_requires_auth_and_external_cash_flows_do_not_create_profit(self):
+        server = self.server()
+        self.assertEqual(self.request(server, "/api/real-account")[0], 401)
+        headers = {"Authorization": "Bearer " + server.token, "Content-Type": "application/json"}
+        path = "/api/real-account/import"
+        csv = (
+            "timestamp,kind,amount_usdt,reference\n"
+            "2024-01-01T00:00:00Z,OPENING_EQUITY,20,open\n"
+            "2024-01-02T10:00:00Z,DEPOSIT,90,deposit\n"
+            "2024-01-03T00:00:00Z,CLOSING_EQUITY,108,close\n"
+        )
+        data = json.dumps({"venue": "binance_kz", "csv_text": csv, "flows_complete": True})
+        self.assertEqual(self.request(server, path, method="POST", body=data)[0], 401)
+        status, raw = self.request(server, path, method="POST", body=data, headers=headers)
+        self.assertEqual(status, 200, raw)
+        self.assertEqual(json.loads(raw)["pnl_usdt"], -2.0)
+        status, raw = self.request(server, "/api/real-account", headers=headers)
+        self.assertEqual(status, 200, raw)
+        self.assertIn("readiness", json.loads(raw))
+        self.assertEqual(self.engine.view("primary")["portfolio"]["equity"], 20.0)
+
     def test_backed_up_open_position_reconciles_in_isolation(self):
         activation_fixture(self.folder, self.market.now)
         self.engine = self.start_engine()
         self.engine.cycle()
         saved = backup(self.folder, self.folder / "backups")
-        restored = Engine(saved["backup"], market=self.market, clock=lambda: self.market.now)
+        restored = Engine(
+            saved["backup"], market=self.market, clock=lambda: self.market.now, probability_mode=False
+        )
         before = self.engine.view("primary")["portfolio"]
         after = restored.view("primary")["portfolio"]
         self.assertEqual(before["positions"], after["positions"])

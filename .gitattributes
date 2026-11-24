@@ -2,4 +2,6 @@
 *.zip binary
 *.csv -text
 *.CHECKSUM -text
+*.cmd text eol=crlf
+artifacts/data/altcoin-check/manifest.json -text whitespace=trailing-space,cr-at-eol
 artifacts/research/** -text whitespace=trailing-space,cr-at-eol

@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from backend.app.core.state import State
+from backend.app.core.scanner import SpotScanner, EDGE_STRATEGY, EDGE_MODEL_VERSION
 from backend.app.data.market import PublicMarket
 from backend.app.execution.paper import Intent, PaperBroker
 from backend.app.monitoring.telegram import TelegramNotifications
@@ -52,23 +53,32 @@ def approvals(state, now):
 
 
 class Engine:
-    def __init__(self, state, *, market=None, clock=time.time, notifier=None):
+    def __init__(self, state, *, market=None, clock=time.time, notifier=None, probability_mode=True):
         self.state = prepare_state(state)
         self.clock = clock
-        self.market = market if market is not None else PublicMarket()
+        self.market = market if market is not None else PublicMarket(min_request_interval=0.12)
         self.store = State(self.state / "observations.sqlite")
         self.started = int(clock())
         self.artifacts = approvals(self.state, self.started)
         with (ROOT / "configs/risk.toml").open("rb") as file:
             limits = RiskLimits(**tomllib.load(file)["risk"])
-        active = {item[2]: item[3] for item in self.artifacts.values()}
+        active = {} if probability_mode else {item[2]: item[3] for item in self.artifacts.values()}
         self.brokers = {
-            name: PaperBroker(self.state / f"{name}.sqlite", capital=capital, active=active, limits=limits)
+            name: PaperBroker(
+                self.state / f"{name}.sqlite",
+                capital=capital,
+                active=active,
+                limits=limits,
+                expected_value_policy=probability_mode,
+            )
             for name, capital in PORTFOLIOS.items()
         }
         self._rules = {}
         self._bars = {}
         self.notifier = notifier or TelegramNotifications()
+        self.scanner = (
+            SpotScanner(self.market, limits, self.brokers, self.store, clock=clock) if probability_mode else None
+        )
 
     def _candles(self, symbol, now):
         cached = self._bars.get(symbol)
@@ -154,7 +164,7 @@ class Engine:
         self.store.record(now, symbol, "OBSERVATION", signals["primary"]["reason"], payload)
         return {"symbol": symbol, "state": "OK", "decision": decisions["primary"]}
 
-    def cycle(self):
+    def _legacy_cycle(self):
         results = []
         for symbol in SYMBOLS:
             try:
@@ -176,6 +186,25 @@ class Engine:
                 self.store.record(now, symbol, "DATA_OR_ENGINE_ERROR", detail, last)
                 log.warning("%s suspended: %s", symbol, detail)
                 results.append({"symbol": symbol, "state": "DEGRADED", "reason": detail})
+        return results
+
+    def cycle(self):
+        if self.scanner:
+            try:
+                self.scanner.protect_positions()
+                results = self.scanner.cycle()
+            except Exception as exc:
+                now = int(self.clock())
+                state = self.store.scan()
+                state.update(state="DEGRADED", attempted_at=now, error=type(exc).__name__)
+                self.store.set_scan(state)
+                for broker in self.brokers.values():
+                    broker.record_failure(type(exc).__name__, now=now)
+                self.notifier.alert("API_DISCONNECTED", now=now)
+                log.warning("Spot scan suspended: %s", type(exc).__name__)
+                results = [{"state": "DEGRADED", "symbol": "SPOT", "reason": type(exc).__name__}]
+        else:
+            results = self._legacy_cycle()
         if self.notifier.enabled:
             report = {}
             try:
@@ -195,24 +224,54 @@ class Engine:
             except Exception as exc:
                 log.error("Cycle halted: %s", type(exc).__name__)
                 self.notifier.alert("CRITICAL_ERROR")
-            stop.wait(seconds)
+            scan = self.scanner.last_screen if self.scanner else {}
+            warming = scan.get("checked_this_hour", 0) < scan.get("eligible", 0)
+            delay = min(seconds, 2) if warming else seconds
+            if self.scanner:
+                since_open = self.clock() % 3600
+                if warming and since_open < 90:
+                    delay = 0.2
+                delay = min(delay, max(0.2, 3600.5 - since_open))
+            stop.wait(delay)
+
+    def protect_loop(self, stop):
+        while not stop.wait(5):
+            try:
+                self.scanner.protect_positions()
+            except Exception as exc:
+                log.warning("Position protection waiting: %s", type(exc).__name__)
 
     def view(self, account):
         now = int(self.clock())
-        observations = self.store.observations()
+        scan = self.store.scan() if self.scanner else {}
+        if self.scanner and (scan.get("model") != EDGE_MODEL_VERSION or scan.get("strategy") != EDGE_STRATEGY):
+            scan = {}
+        observations = self.store.observations(scan.get("display", []) if self.scanner else None)
         healthy = len(observations) == len(SYMBOLS) and all(
             item.get("state") == "OK" and 0 <= now - item.get("ts", 0) <= 180 for item in observations.values()
         )
+        status = "ONLINE" if healthy else "WAITING_FOR_DATA" if not observations else "DEGRADED"
+        if self.scanner:
+            status = (
+                "ONLINE"
+                if scan.get("state") == "OK" and 0 <= now - scan.get("ts", 0) <= 180
+                else "DEGRADED"
+                if scan
+                else "WAITING_FOR_DATA"
+            )
         return {
             "mode": "PAPER",
             "account": account,
             "now": now,
             "started": self.started,
-            "status": "ONLINE" if healthy else "WAITING_FOR_DATA" if not observations else "DEGRADED",
+            "status": status,
+            "scanner": scan,
             "portfolio": self.brokers[account].snapshot(now=now),
             "markets": observations,
             "jobs": self.store.jobs(),
             "events": self.store.events(),
-            "active_strategies": [item[1] for item in self.artifacts.values() if now <= item[3]],
-            "live_status": "NOT_READY_FOR_LIVE_TRADING",
+            "active_strategies": [EDGE_STRATEGY]
+            if self.scanner
+            else [item[1] for item in self.artifacts.values() if now <= item[3]],
+            "live_status": "SEPARATE_LIVE_EXECUTOR" if self.scanner else "NOT_READY_FOR_LIVE_TRADING",
         }

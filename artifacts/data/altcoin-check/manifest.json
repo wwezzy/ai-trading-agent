@@ -1,0 +1,133 @@
+{
+  "venue": "Binance Spot",
+  "interval": "1h",
+  "synthetic": false,
+  "sources": [
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-08",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/BNBUSDT/1h/BNBUSDT-1h-2026-08.zip",
+      "sha256": "420f85b0f1440f209d4ac1aaecf1b0d91e165a18f4edea3de11695589d5578c7",
+      "rows": 744
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-09",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/BNBUSDT/1h/BNBUSDT-1h-2026-09.zip",
+      "sha256": "caccd0ca4bd8b63257f402381e3a869a358943fd17f98a13d0f00c88aab21050",
+      "rows": 720
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-10",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/BNBUSDT/1h/BNBUSDT-1h-2026-10.zip",
+      "sha256": "77600e455a4a415628276c6a3560f25d9a34f89bdeefb0435477505087110478",
+      "rows": 744
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-08",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2026-08.zip",
+      "sha256": "fcec8b92044eb5a2cdcbfb038afce21bb8e02a06b18b1eaffc4ef88bacb1185e",
+      "rows": 744
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-09",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2026-09.zip",
+      "sha256": "3253ecc95e95ccac49036d4efb297e40906df5e1516f91b5288121e20457e343",
+      "rows": 720
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-10",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2026-10.zip",
+      "sha256": "3a69a17c4210265106863f63e1efeb2ea22d026efef97362a3a40c17e767a557",
+      "rows": 744
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-08",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/XRPUSDT/1h/XRPUSDT-1h-2026-08.zip",
+      "sha256": "15a0e4239d81c22496a2a4845d32d76d4e657a3250ce9286d1fa757cda821c90",
+      "rows": 744
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-09",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/XRPUSDT/1h/XRPUSDT-1h-2026-09.zip",
+      "sha256": "fa67d293f03a74d5bb8eb9bb13b0f0b966e254c1d114ed75281d8bd21d242acb",
+      "rows": 720
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-10",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/XRPUSDT/1h/XRPUSDT-1h-2026-10.zip",
+      "sha256": "0d0c48c597ea792803206b4aa489730b6337685b84e3c03dd6679932b0af3e72",
+      "rows": 744
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-08",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/ADAUSDT/1h/ADAUSDT-1h-2026-08.zip",
+      "sha256": "e4ce4fee516b2f6e0894883c5e0794492b01524880a4f8565bb45efc5d60d40a",
+      "rows": 744
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-09",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/ADAUSDT/1h/ADAUSDT-1h-2026-09.zip",
+      "sha256": "717ad134bf0f9d1f5ee11bff797fa3f239b8b90fd643e37011188f46dfd28be6",
+      "rows": 720
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-10",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/ADAUSDT/1h/ADAUSDT-1h-2026-10.zip",
+      "sha256": "958eabc67fe07a2097c389137348ce90dc33eb389144f756046f69c02f58b132",
+      "rows": 744
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-08",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/DOGEUSDT/1h/DOGEUSDT-1h-2026-08.zip",
+      "sha256": "802b00c4ad87451236c912823e807eb5803d066c3403cc0202cc9af68929eda4",
+      "rows": 744
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-09",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/DOGEUSDT/1h/DOGEUSDT-1h-2026-09.zip",
+      "sha256": "e2b23f627c05cfb11de42391ceb77f0232806636b13735b78413a868c08acfba",
+      "rows": 720
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-10",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/DOGEUSDT/1h/DOGEUSDT-1h-2026-10.zip",
+      "sha256": "6ed0d13a64172d7a0e21b3dfa559e810b385996fad04623a66c4bd24d98ca273",
+      "rows": 744
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-08",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/LINKUSDT/1h/LINKUSDT-1h-2026-08.zip",
+      "sha256": "b41a1fd47dd5b11cbb5c163e35edd63b77af2635f3f948939b7533dcc49f8077",
+      "rows": 744
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-09",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/LINKUSDT/1h/LINKUSDT-1h-2026-09.zip",
+      "sha256": "3300d4a09247514a4dce5b551d38237625fec29c876a1ba8a96cb38198da7497",
+      "rows": 720
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-10",
+      "url": "https://data.binance.vision/data/spot/monthly/klines/LINKUSDT/1h/LINKUSDT-1h-2026-10.zip",
+      "sha256": "fec2c60bd81be2dcbb04888dc8876e4857ecb124816e76557c0534549935ed41",
+      "rows": 744
+    }
+  ]
+}

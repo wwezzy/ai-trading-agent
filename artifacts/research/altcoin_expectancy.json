@@ -1,0 +1,1172 @@
+{
+  "mode": "RETROSPECTIVE_ALTCOIN_JOINT_PAPER_PORTFOLIO",
+  "strategy": "paper-net-expectancy-v2",
+  "model": "closed-analog-net-ev-48-v2",
+  "data_manifest_sha256": "013a15479f93bbae14f9e7c1f08289c550591f3527b9ec295f95fd13b83d337a",
+  "universe": [
+    "BNBUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "ADAUSDT",
+    "DOGEUSDT",
+    "LINKUSDT"
+  ],
+  "calendar": {
+    "warmup_utc": "2026-08-01",
+    "first_entry_utc": "2026-09-01T00:00:00+00:00",
+    "end_exclusive_utc": "2026-11-01T00:00:00+00:00",
+    "hourly_decisions": 1464
+  },
+  "cash_benchmark_yield": 0,
+  "lookback_hours": 500,
+  "risk": {
+    "risk_per_trade": 0.005,
+    "max_exposure": 0.5,
+    "daily_loss": 0.02,
+    "weekly_loss": 0.04,
+    "drawdown": 0.08,
+    "consecutive_losses": 3,
+    "cooldown_seconds": 86400,
+    "quote_age_seconds": 15,
+    "failure_limit": 3,
+    "failure_pause_seconds": 300,
+    "max_spread": 0.003,
+    "max_gap": 0.02,
+    "fee_rate": 0.001,
+    "slippage": 0.0005,
+    "min_stop": 0.01,
+    "max_stop": 0.05
+  },
+  "market_rule_proxies": {
+    "BNBUSDT": {
+      "min_qty": 0.001,
+      "step_size": 0.001,
+      "min_notional": 5.0,
+      "tick_size": 0.01,
+      "max_qty": null,
+      "max_notional": null
+    },
+    "SOLUSDT": {
+      "min_qty": 0.001,
+      "step_size": 0.001,
+      "min_notional": 5.0,
+      "tick_size": 0.01,
+      "max_qty": null,
+      "max_notional": null
+    },
+    "XRPUSDT": {
+      "min_qty": 0.1,
+      "step_size": 0.1,
+      "min_notional": 5.0,
+      "tick_size": 0.0001,
+      "max_qty": null,
+      "max_notional": null
+    },
+    "ADAUSDT": {
+      "min_qty": 0.1,
+      "step_size": 0.1,
+      "min_notional": 5.0,
+      "tick_size": 0.0001,
+      "max_qty": null,
+      "max_notional": null
+    },
+    "DOGEUSDT": {
+      "min_qty": 1.0,
+      "step_size": 1.0,
+      "min_notional": 5.0,
+      "tick_size": 1e-05,
+      "max_qty": null,
+      "max_notional": null
+    },
+    "LINKUSDT": {
+      "min_qty": 0.01,
+      "step_size": 0.01,
+      "min_notional": 5.0,
+      "tick_size": 0.001,
+      "max_qty": null,
+      "max_notional": null
+    }
+  },
+  "max_positions": 1,
+  "ranking": "descending net_edge, then expected_net_return, then declared universe order",
+  "depth_proxy_fraction_of_previous_closed_hour_volume": 0.0001,
+  "actual_historical_depth_or_exchange_filters_verified": false,
+  "prospective_evidence": false,
+  "prior_execution_run": {
+    "report": "altcoin_execution_before_partial_fix.json",
+    "report_sha256": "a2efa3fc70a8028ec59a57ec2e30f481c44c89489da8b94a8b66ac59103a6696",
+    "execution_difference": "The earlier partial sell could leave unsellable residual inventory."
+  },
+  "scenarios": {
+    "base": {
+      "fee_per_side": 0.001,
+      "slippage_per_side": 0.0005,
+      "full_spread": 0.0002,
+      "candidate_hours": 27,
+      "candidates": 29,
+      "by_symbol": {
+        "BNBUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1452,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.0003297663584621497
+        },
+        "SOLUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1456,
+          "model_candidates": 6,
+          "online_candidates": 6,
+          "chronological_crosschecks": 12,
+          "max_net_edge": 0.0005039045989085732
+        },
+        "XRPUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1455,
+          "model_candidates": 4,
+          "online_candidates": 4,
+          "chronological_crosschecks": 10,
+          "max_net_edge": 0.00015411929799386253
+        },
+        "ADAUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1451,
+          "model_candidates": 3,
+          "online_candidates": 3,
+          "chronological_crosschecks": 9,
+          "max_net_edge": 0.0019974122423681486
+        },
+        "DOGEUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1452,
+          "model_candidates": 1,
+          "online_candidates": 1,
+          "chronological_crosschecks": 7,
+          "max_net_edge": 0.00016405426186133585
+        },
+        "LINKUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1448,
+          "model_candidates": 15,
+          "online_candidates": 15,
+          "chronological_crosschecks": 21,
+          "max_net_edge": 0.001453483338401511
+        }
+      },
+      "portfolios": {
+        "20": {
+          "initial_usdt": 20,
+          "cash_benchmark_final_usdt": 20,
+          "ending_cash_usdt": 19.7384679,
+          "ending_equity_marked_bid_usdt": 19.7384679,
+          "net_pnl_vs_cash_usdt": -0.26153210000000016,
+          "net_return_fraction": -0.013076605000000008,
+          "gross_pnl_before_modeled_costs_usdt": -0.16565170121717404,
+          "direct_costs_usdt": {
+            "fee": 0.0577521,
+            "spread_cost": 0.005775166829878765,
+            "slippage_cost": 0.03235313195294733
+          },
+          "total_costs_usdt": 0.0958803987828261,
+          "turnover_usdt": 57.7521,
+          "max_marked_drawdown_fraction": 0.01494102745,
+          "buys": 5,
+          "sell_fills": 5,
+          "closed_positions": 5,
+          "wins": 1,
+          "losses": 4,
+          "gross_profit_usdt": 0.05135184,
+          "gross_loss_usdt": 0.31288393999999997,
+          "profit_factor": 0.1641242436412684,
+          "profit_factor_state": "finite",
+          "mean_net_pnl_usdt": -0.05230642,
+          "rough_block_mean_ci95_usdt": [
+            -0.083479844,
+            -0.00692499985000004
+          ],
+          "open_position": null,
+          "candidate_rejections": {
+            "MINIMUM_ORDER": 21,
+            "MAX_POSITIONS": 2,
+            "LOSS_STREAK_COOLDOWN": 1
+          },
+          "fills": [
+            {
+              "timestamp": 1788516000,
+              "action": "BUY",
+              "symbol": "SOLUSDT",
+              "price": 104.14,
+              "qty": 0.052,
+              "fee": 0.00541528,
+              "spread_cost": 0.00054116400000026,
+              "slippage_cost": 0.003098836,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788525000,
+              "action": "SELL",
+              "symbol": "SOLUSDT",
+              "price": 102.53,
+              "qty": 0.052,
+              "fee": 0.00533156,
+              "spread_cost": 0.00053350028503876,
+              "slippage_cost": 0.00290935010021604,
+              "reason": "STOP_LOSS",
+              "position_pnl": -0.09446684
+            },
+            {
+              "timestamp": 1788620400,
+              "action": "BUY",
+              "symbol": "SOLUSDT",
+              "price": 102.93,
+              "qty": 0.072,
+              "fee": 0.00741096,
+              "spread_cost": 0.000740592,
+              "slippage_cost": 0.004299408,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788634800,
+              "action": "SELL",
+              "symbol": "SOLUSDT",
+              "price": 103.85,
+              "qty": 0.072,
+              "fee": 0.0074772,
+              "spread_cost": 0.000748224,
+              "slippage_cost": 0.004291776,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 0.05135184
+            },
+            {
+              "timestamp": 1790938800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.5401,
+              "qty": 3.3,
+              "fee": 0.00508233,
+              "spread_cost": 0.00050790300000033,
+              "slippage_cost": 0.002792097,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1791154799,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.5176,
+              "qty": 3.3,
+              "fee": 0.00500808,
+              "spread_cost": 0.00050113799999967,
+              "slippage_cost": 0.002798862,
+              "reason": "STOP_LOSS",
+              "position_pnl": -0.08434041
+            },
+            {
+              "timestamp": 1791190800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.5162,
+              "qty": 3.6,
+              "fee": 0.00545832,
+              "spread_cost": 0.00054547199999982,
+              "slippage_cost": 0.003054528,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1791205200,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.5082,
+              "qty": 3.6,
+              "fee": 0.00542952,
+              "spread_cost": 0.00054331200000036,
+              "slippage_cost": 0.003056688,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -0.03968784
+            },
+            {
+              "timestamp": 1791208800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.5165,
+              "qty": 3.7,
+              "fee": 0.00561105,
+              "spread_cost": 0.000560735,
+              "slippage_cost": 0.003139265,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1791214200,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.494,
+              "qty": 3.7,
+              "fee": 0.0055278,
+              "spread_cost": 0.000553126544839565,
+              "slippage_cost": 0.00291232185273129,
+              "reason": "STOP_LOSS",
+              "position_pnl": -0.09438885
+            }
+          ],
+          "per_symbol": {
+            "BNBUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "SOLUSDT": {
+              "buys": 2,
+              "closed_positions": 2,
+              "wins": 1,
+              "closed_net_usdt": -0.043114999999999994
+            },
+            "XRPUSDT": {
+              "buys": 3,
+              "closed_positions": 3,
+              "wins": 0,
+              "closed_net_usdt": -0.2184171
+            },
+            "ADAUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "DOGEUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "LINKUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            }
+          }
+        },
+        "1000": {
+          "initial_usdt": 1000,
+          "cash_benchmark_final_usdt": 1000,
+          "ending_cash_usdt": 973.03585784,
+          "ending_equity_marked_bid_usdt": 973.03585784,
+          "net_pnl_vs_cash_usdt": -26.96414216000005,
+          "net_return_fraction": -0.02696414216000005,
+          "gross_pnl_before_modeled_costs_usdt": -16.45472002324774,
+          "direct_costs_usdt": {
+            "fee": 6.35274216,
+            "spread_cost": 0.6352716799976517,
+            "slippage_cost": 3.5214082967546583
+          },
+          "total_costs_usdt": 10.50942213675231,
+          "turnover_usdt": 6352.74216,
+          "max_marked_drawdown_fraction": 0.027779188232151027,
+          "buys": 18,
+          "sell_fills": 27,
+          "closed_positions": 18,
+          "wins": 6,
+          "losses": 12,
+          "gross_profit_usdt": 6.86675996,
+          "gross_loss_usdt": 33.83090212,
+          "profit_factor": 0.20297300780343486,
+          "profit_factor_state": "finite",
+          "mean_net_pnl_usdt": -1.4980078977777778,
+          "rough_block_mean_ci95_usdt": [
+            -2.4823615217361112,
+            -0.5964999128055559
+          ],
+          "open_position": null,
+          "candidate_rejections": {
+            "MAX_POSITIONS": 7,
+            "ALREADY_EXITED_THIS_BAR": 3,
+            "LOSS_STREAK_COOLDOWN": 1
+          },
+          "fills": [
+            {
+              "timestamp": 1788224400,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 11.397,
+              "qty": 18.71,
+              "fee": 0.21323787,
+              "spread_cost": 0.02131069,
+              "slippage_cost": 0.10965931,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788238800,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.413,
+              "qty": 4.85,
+              "fee": 0.05535305,
+              "spread_cost": 0.0055387,
+              "slippage_cost": 0.0284113,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788240600,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.411,
+              "qty": 4.85,
+              "fee": 0.05534335,
+              "spread_cost": 0.00553772999999515,
+              "slippage_cost": 0.02841227,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788242399,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.504,
+              "qty": 4.85,
+              "fee": 0.0557944,
+              "spread_cost": 0.005582834999997575,
+              "slippage_cost": 0.028367165,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788242400,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.503,
+              "qty": 4.16,
+              "fee": 0.04785248,
+              "spread_cost": 0.00478816,
+              "slippage_cost": 0.02433184,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 0.67782885
+            },
+            {
+              "timestamp": 1788296400,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 11.254,
+              "qty": 9.84,
+              "fee": 0.11073936,
+              "spread_cost": 0.011067048,
+              "slippage_cost": 0.057812952,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788310800,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.152,
+              "qty": 6.77,
+              "fee": 0.07549904,
+              "spread_cost": 0.007554643000003385,
+              "slippage_cost": 0.039835357,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788312600,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.068,
+              "qty": 3.07,
+              "fee": 0.03397876,
+              "spread_cost": 0.003400024999998465,
+              "slippage_cost": 0.018089975,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -1.48177716
+            },
+            {
+              "timestamp": 1788458400,
+              "action": "BUY",
+              "symbol": "SOLUSDT",
+              "price": 105.17,
+              "qty": 1.879,
+              "fee": 0.19761443,
+              "spread_cost": 0.019748289999990606,
+              "slippage_cost": 0.1117817100000188,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788472800,
+              "action": "SELL",
+              "symbol": "SOLUSDT",
+              "price": 105.12,
+              "qty": 1.879,
+              "fee": 0.19752048,
+              "spread_cost": 0.019765201,
+              "slippage_cost": 0.111764799,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -0.48908491
+            },
+            {
+              "timestamp": 1788476400,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 11.84,
+              "qty": 11.31,
+              "fee": 0.1339104,
+              "spread_cost": 0.013381991999994345,
+              "slippage_cost": 0.077098008,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788490800,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.9,
+              "qty": 4.78,
+              "fee": 0.056882,
+              "spread_cost": 0.005692024,
+              "slippage_cost": 0.032547976,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788492600,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.862,
+              "qty": 4.78,
+              "fee": 0.05670036,
+              "spread_cost": 0.00567385999999761,
+              "slippage_cost": 0.03256614,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788494399,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.879,
+              "qty": 1.75,
+              "fee": 0.02078825,
+              "spread_cost": 0.002080225,
+              "slippage_cost": 0.011919775,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 0.19192899
+            },
+            {
+              "timestamp": 1788512400,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 12.094,
+              "qty": 18.01,
+              "fee": 0.21781294,
+              "spread_cost": 0.021766886,
+              "slippage_cost": 0.122313114,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788525000,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.851,
+              "qty": 7.39,
+              "fee": 0.08757889,
+              "spread_cost": 0.00876329468091924,
+              "slippage_cost": 0.04529351457411101,
+              "reason": "STOP_LOSS",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788526799,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.645,
+              "qty": 7.39,
+              "fee": 0.08605655,
+              "spread_cost": 0.00861082799999261,
+              "slippage_cost": 0.043119172,
+              "reason": "STOP_LOSS",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788526800,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 11.644,
+              "qty": 3.23,
+              "fee": 0.03761012,
+              "spread_cost": 0.003763273,
+              "slippage_cost": 0.018846727,
+              "reason": "STOP_LOSS",
+              "position_pnl": -6.9964385
+            },
+            {
+              "timestamp": 1788620400,
+              "action": "BUY",
+              "symbol": "SOLUSDT",
+              "price": 102.93,
+              "qty": 3.608,
+              "fee": 0.37137144,
+              "spread_cost": 0.037111888,
+              "slippage_cost": 0.215448112,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788634800,
+              "action": "SELL",
+              "symbol": "SOLUSDT",
+              "price": 103.85,
+              "qty": 3.608,
+              "fee": 0.3746908,
+              "spread_cost": 0.037494336,
+              "slippage_cost": 0.215065664,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 2.57329776
+            },
+            {
+              "timestamp": 1788656400,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 12.156,
+              "qty": 7.49,
+              "fee": 0.09104844,
+              "spread_cost": 0.009098852,
+              "slippage_cost": 0.050821148,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788670800,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 12.146,
+              "qty": 7.07,
+              "fee": 0.08587222,
+              "spread_cost": 0.008592878,
+              "slippage_cost": 0.047967122,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788672600,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 12.124,
+              "qty": 0.42,
+              "fee": 0.00509208,
+              "spread_cost": 0.000509544,
+              "slippage_cost": 0.002850456,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -0.26615274
+            },
+            {
+              "timestamp": 1788674400,
+              "action": "BUY",
+              "symbol": "SOLUSDT",
+              "price": 106.51,
+              "qty": 2.322,
+              "fee": 0.24731622,
+              "spread_cost": 0.024715368,
+              "slippage_cost": 0.137824632,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788679800,
+              "action": "SELL",
+              "symbol": "SOLUSDT",
+              "price": 104.66,
+              "qty": 2.322,
+              "fee": 0.24302052,
+              "spread_cost": 0.02431880640221526,
+              "slippage_cost": 0.1432252158157258,
+              "reason": "STOP_LOSS",
+              "position_pnl": -4.78603674
+            },
+            {
+              "timestamp": 1788732000,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 12.892,
+              "qty": 10.54,
+              "fee": 0.13588168,
+              "spread_cost": 0.013579736,
+              "slippage_cost": 0.070740264,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788746400,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 13.002,
+              "qty": 10.54,
+              "fee": 0.13704108,
+              "spread_cost": 0.01371254,
+              "slippage_cost": 0.07060746,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 0.88647724
+            },
+            {
+              "timestamp": 1788750000,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 13.105,
+              "qty": 8.53,
+              "fee": 0.11178565,
+              "spread_cost": 0.011171741,
+              "slippage_cost": 0.057068259,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788764400,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 13.345,
+              "qty": 8.53,
+              "fee": 0.11383285,
+              "spread_cost": 0.011390962000004265,
+              "slippage_cost": 0.06537903799999147,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 1.8215815
+            },
+            {
+              "timestamp": 1788768000,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 13.201,
+              "qty": 7.25,
+              "fee": 0.09570725,
+              "spread_cost": 0.009564925,
+              "slippage_cost": 0.048435075,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788782400,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 13.17,
+              "qty": 7.25,
+              "fee": 0.0954825,
+              "spread_cost": 0.00955405000000725,
+              "slippage_cost": 0.04844595,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -0.41593975
+            },
+            {
+              "timestamp": 1788800400,
+              "action": "BUY",
+              "symbol": "LINKUSDT",
+              "price": 12.93,
+              "qty": 9.54,
+              "fee": 0.1233522,
+              "spread_cost": 0.012327588,
+              "slippage_cost": 0.063992412,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1788814800,
+              "action": "SELL",
+              "symbol": "LINKUSDT",
+              "price": 12.773,
+              "qty": 9.54,
+              "fee": 0.12185442,
+              "spread_cost": 0.01219307400000477,
+              "slippage_cost": 0.064126926,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -1.74298662
+            },
+            {
+              "timestamp": 1790146800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.6275,
+              "qty": 82.0,
+              "fee": 0.133455,
+              "spread_cost": 0.0133373,
+              "slippage_cost": 0.0686627,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1790161200,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.5936,
+              "qty": 82.0,
+              "fee": 0.1306752,
+              "spread_cost": 0.0130757199999959,
+              "slippage_cost": 0.0689242800000082,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -3.0439302
+            },
+            {
+              "timestamp": 1790895600,
+              "action": "BUY",
+              "symbol": "ADAUSDT",
+              "price": 0.2463,
+              "qty": 324.6,
+              "fee": 0.07994898,
+              "spread_cost": 0.007988406000003246,
+              "slippage_cost": 0.05693159399999351,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1790910000,
+              "action": "SELL",
+              "symbol": "ADAUSDT",
+              "price": 0.249,
+              "qty": 324.6,
+              "fee": 0.0808254,
+              "spread_cost": 0.008089031999996754,
+              "slippage_cost": 0.05683096800000649,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": 0.71564562
+            },
+            {
+              "timestamp": 1790938800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.5401,
+              "qty": 166.8,
+              "fee": 0.25688868,
+              "spread_cost": 0.02567218800001668,
+              "slippage_cost": 0.141127812,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1790951400,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.5148,
+              "qty": 166.8,
+              "fee": 0.25266864,
+              "spread_cost": 0.0252822056748624,
+              "slippage_cost": 0.1281345430241976,
+              "reason": "STOP_LOSS",
+              "position_pnl": -4.72959732
+            },
+            {
+              "timestamp": 1791190800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.5162,
+              "qty": 180.9,
+              "fee": 0.27428058,
+              "spread_cost": 0.027409967999990955,
+              "slippage_cost": 0.153490032,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1791205200,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.5082,
+              "qty": 180.9,
+              "fee": 0.27283338,
+              "spread_cost": 0.02730142800001809,
+              "slippage_cost": 0.153598572,
+              "reason": "HOLDING_HORIZON",
+              "position_pnl": -1.99431396
+            },
+            {
+              "timestamp": 1791208800,
+              "action": "BUY",
+              "symbol": "XRPUSDT",
+              "price": 1.5165,
+              "qty": 183.4,
+              "fee": 0.2781261,
+              "spread_cost": 0.02779427,
+              "slippage_cost": 0.15560573,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1791214200,
+              "action": "SELL",
+              "symbol": "XRPUSDT",
+              "price": 1.494,
+              "qty": 183.4,
+              "fee": 0.2739996,
+              "spread_cost": 0.02741713738475033,
+              "slippage_cost": 0.14435671021376179,
+              "reason": "STOP_LOSS",
+              "position_pnl": -4.6786257
+            },
+            {
+              "timestamp": 1791327600,
+              "action": "BUY",
+              "symbol": "ADAUSDT",
+              "price": 0.2682,
+              "qty": 425.8,
+              "fee": 0.11419956,
+              "spread_cost": 0.01141144,
+              "slippage_cost": 0.07374856,
+              "reason": "positive net expectancy above uncertainty",
+              "position_pnl": null
+            },
+            {
+              "timestamp": 1791336600,
+              "action": "SELL",
+              "symbol": "ADAUSDT",
+              "price": 0.2612,
+              "qty": 425.8,
+              "fee": 0.11121896,
+              "spread_cost": 0.01113059185489682,
+              "slippage_cost": 0.07582795712684362,
+              "reason": "STOP_LOSS",
+              "position_pnl": -3.20601852
+            }
+          ],
+          "per_symbol": {
+            "BNBUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "SOLUSDT": {
+              "buys": 3,
+              "closed_positions": 3,
+              "wins": 1,
+              "closed_net_usdt": -2.70182389
+            },
+            "XRPUSDT": {
+              "buys": 4,
+              "closed_positions": 4,
+              "wins": 0,
+              "closed_net_usdt": -14.446467179999999
+            },
+            "ADAUSDT": {
+              "buys": 2,
+              "closed_positions": 2,
+              "wins": 1,
+              "closed_net_usdt": -2.4903729
+            },
+            "DOGEUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "LINKUSDT": {
+              "buys": 9,
+              "closed_positions": 9,
+              "wins": 4,
+              "closed_net_usdt": -7.325478189999999
+            }
+          }
+        }
+      }
+    },
+    "double_costs": {
+      "fee_per_side": 0.002,
+      "slippage_per_side": 0.001,
+      "full_spread": 0.0004,
+      "candidate_hours": 0,
+      "candidates": 0,
+      "by_symbol": {
+        "BNBUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1452,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.0034337850393086275
+        },
+        "SOLUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1456,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.002592292890429062
+        },
+        "XRPUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1455,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.0029719915352463015
+        },
+        "ADAUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1451,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.0009978715827879967
+        },
+        "DOGEUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1452,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.0029076220790608767
+        },
+        "LINKUSDT": {
+          "evaluations": 1464,
+          "complete_estimates": 1448,
+          "model_candidates": 0,
+          "online_candidates": 0,
+          "chronological_crosschecks": 6,
+          "max_net_edge": -0.0016707380010060149
+        }
+      },
+      "portfolios": {
+        "20": {
+          "initial_usdt": 20,
+          "cash_benchmark_final_usdt": 20,
+          "ending_cash_usdt": 20.0,
+          "ending_equity_marked_bid_usdt": 20.0,
+          "net_pnl_vs_cash_usdt": 0.0,
+          "net_return_fraction": 0.0,
+          "gross_pnl_before_modeled_costs_usdt": 0.0,
+          "direct_costs_usdt": {
+            "fee": 0,
+            "spread_cost": 0,
+            "slippage_cost": 0
+          },
+          "total_costs_usdt": 0,
+          "turnover_usdt": 0,
+          "max_marked_drawdown_fraction": 0.0,
+          "buys": 0,
+          "sell_fills": 0,
+          "closed_positions": 0,
+          "wins": 0,
+          "losses": 0,
+          "gross_profit_usdt": 0,
+          "gross_loss_usdt": 0,
+          "profit_factor": null,
+          "profit_factor_state": "no_positive_or_negative_outcomes",
+          "mean_net_pnl_usdt": null,
+          "rough_block_mean_ci95_usdt": null,
+          "open_position": null,
+          "candidate_rejections": {},
+          "fills": [],
+          "per_symbol": {
+            "BNBUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "SOLUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "XRPUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "ADAUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "DOGEUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "LINKUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            }
+          }
+        },
+        "1000": {
+          "initial_usdt": 1000,
+          "cash_benchmark_final_usdt": 1000,
+          "ending_cash_usdt": 1000.0,
+          "ending_equity_marked_bid_usdt": 1000.0,
+          "net_pnl_vs_cash_usdt": 0.0,
+          "net_return_fraction": 0.0,
+          "gross_pnl_before_modeled_costs_usdt": 0.0,
+          "direct_costs_usdt": {
+            "fee": 0,
+            "spread_cost": 0,
+            "slippage_cost": 0
+          },
+          "total_costs_usdt": 0,
+          "turnover_usdt": 0,
+          "max_marked_drawdown_fraction": 0.0,
+          "buys": 0,
+          "sell_fills": 0,
+          "closed_positions": 0,
+          "wins": 0,
+          "losses": 0,
+          "gross_profit_usdt": 0,
+          "gross_loss_usdt": 0,
+          "profit_factor": null,
+          "profit_factor_state": "no_positive_or_negative_outcomes",
+          "mean_net_pnl_usdt": null,
+          "rough_block_mean_ci95_usdt": null,
+          "open_position": null,
+          "candidate_rejections": {},
+          "fills": [],
+          "per_symbol": {
+            "BNBUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "SOLUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "XRPUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "ADAUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "DOGEUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            },
+            "LINKUSDT": {
+              "buys": 0,
+              "closed_positions": 0,
+              "wins": 0,
+              "closed_net_usdt": 0.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -56,7 +56,14 @@ def backup(state, parent):
 
     target = parent.resolve() / datetime.now(UTC).strftime("paper-%Y%m%dT%H%M%S%fZ")
     target.mkdir(parents=True)
-    for filename in ("primary.sqlite", "scale.sqlite", "observations.sqlite"):
+    for filename in (
+        "primary.sqlite",
+        "scale.sqlite",
+        "observations.sqlite",
+        "real-account.sqlite",
+        "live_binance_kz.sqlite",
+        "live-session.sqlite",
+    ):
         path = state / filename
         if path.is_file():
             with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as src:
@@ -90,9 +97,15 @@ def main():
     serve.add_argument("--host", choices=["127.0.0.1", "0.0.0.0"], default="127.0.0.1")
     serve.add_argument("--seconds", type=int, default=30, choices=range(5, 121), metavar="5..120")
     serve.add_argument("--no-research", action="store_true", help="disable the separate monthly research worker")
-    sub.add_parser("once", help="run one observation for each asset")
+    once = sub.add_parser("once", help="scan one batch of ranked spot markets")
     sub.add_parser("token", help="print local operator token in this terminal")
-    sub.add_parser("status")
+    status = sub.add_parser("status")
+    for command in (serve, once, status):
+        command.add_argument(
+            "--pinned-research",
+            action="store_true",
+            help="use pinned historical BTC/ETH research in a separate paper state directory",
+        )
     shutdown = sub.add_parser("stop", help="gracefully stop the local terminal with the operator token")
     shutdown.add_argument("--port", type=int, default=8765)
     kill = sub.add_parser("kill")
@@ -151,7 +164,7 @@ def main():
         print("Deactivated on next start. Use kill for immediate suspension.")
         return 0
     notifier = TelegramNotifications.from_env() if args.command == "serve" else None
-    engine = Engine(state, notifier=notifier)
+    engine = Engine(state, notifier=notifier, probability_mode=not getattr(args, "pinned_research", False))
     if args.command == "kill":
         engine.brokers[args.account].set_kill(args.setting == "on")
         return 0
@@ -164,8 +177,14 @@ def main():
         return 0 if all(s["state"] == "OK" for s in result) else 2
     with PaperServer((args.host, args.port), engine) as server:
         stop = threading.Event()
+        if engine.scanner:
+            from backend.app.data.hourly_feed import HourlyFeed
+
+            engine.scanner.feed = HourlyFeed()
         thread = threading.Thread(target=engine.loop, args=(stop, args.seconds), daemon=True)
         thread.start()
+        if engine.scanner:
+            threading.Thread(target=engine.protect_loop, args=(stop,), daemon=True, name="protect").start()
         if not args.no_research:
             threading.Thread(target=research_loop, args=(engine, stop), daemon=True, name="research").start()
         else:
@@ -184,6 +203,8 @@ def main():
         finally:
             stop.set()
             thread.join(timeout=10)
+            if engine.scanner and engine.scanner.feed:
+                engine.scanner.feed.close()
             engine.notifier.close()
     return 0
 

@@ -12,20 +12,29 @@ from pathlib import Path
 
 from backend.app.risk.policy import (
     D,
+    EXPECTED_VALUE_VERSION,
     INTERVALS,
+    LEGACY_PROBABILITY_VERSION,
     ONE,
+    PROFIT_PROBABILITY_FLOOR,
     SYMBOLS,
     ZERO,
     Intent,
     RiskLimits,
+    cap_order_size,
+    ceil_step,
     check_candle,
     check_intent,
     entry_size,
     execution_price,
     floor_step,
     market_rules,
+    net_return_margin,
     number,
+    probability,
     quote_values,
+    sell_without_dust,
+    valid_symbol,
 )
 
 
@@ -105,14 +114,36 @@ def _safe_float(value):
 
 
 class PaperBroker:
-    def __init__(self, db_path, capital=20.0, *, active=frozenset(), limits=RiskLimits()):
+    def __init__(
+        self,
+        db_path,
+        capital=20.0,
+        *,
+        active=frozenset(),
+        limits=RiskLimits(),
+        minimum_profit_probability=None,
+        expected_value_policy=False,
+    ):
         amount = number(capital)
         if amount <= ZERO:
             raise ValueError("INVALID_CAPITAL")
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._active = frozenset(active)
-        self._active_until = dict(active) if isinstance(active, dict) else {}
+        deadlines = dict(active) if isinstance(active, dict) else dict.fromkeys(active)
+        self._active = {
+            key: (expiry, "USDT" if key[0].endswith("USDT") else None) for key, expiry in deadlines.items()
+        }
+        self._minimum_profit_probability = probability(minimum_profit_probability)
+        if type(expected_value_policy) is not bool or (
+            expected_value_policy and minimum_profit_probability is not None
+        ):
+            raise ValueError("INVALID_ENTRY_POLICY")
+        self._expected_value_policy = expected_value_policy
+        if minimum_profit_probability is not None and (
+            self._minimum_profit_probability is None
+            or not PROFIT_PROBABILITY_FLOOR <= self._minimum_profit_probability < ONE
+        ):
+            raise ValueError("INVALID_PROFIT_PROBABILITY_THRESHOLD")
         self._limits = limits
         con = self._connect()
         try:
@@ -120,6 +151,7 @@ class PaperBroker:
             con.executescript("""
                 CREATE TABLE IF NOT EXISTS paper_state(id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS paper_fills(id TEXT PRIMARY KEY, ts INTEGER NOT NULL, data TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS paper_fills_ts ON paper_fills(ts);
                 CREATE TABLE IF NOT EXISTS paper_decisions(id TEXT PRIMARY KEY, ts INTEGER NOT NULL, data TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS paper_requests(id TEXT PRIMARY KEY, data TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS paper_equity(ts INTEGER PRIMARY KEY, equity REAL NOT NULL, cash REAL NOT NULL);
@@ -159,6 +191,19 @@ class PaperBroker:
             existing = self._state(con)
             if number(existing["capital"]) != amount or existing["limits"] != asdict(limits):
                 raise ValueError("PORTFOLIO_CONFIGURATION_MISMATCH")
+            prior_floor = self._account_probability_floor(existing)
+            installed = self._stored_entry_policy(existing)
+            if self._expected_value_policy and not installed:
+                existing["entry_policy_version"], existing["entry_model_version"] = EXPECTED_VALUE_VERSION
+                con.execute("UPDATE paper_state SET data=? WHERE id=1", (_json(existing),))
+                self._event(con, _timestamp(None), "ENTRY_POLICY_INSTALLED", EXPECTED_VALUE_VERSION[0])
+            elif (
+                not installed
+                and self._minimum_profit_probability is not None
+                and (prior_floor is None or self._minimum_profit_probability > prior_floor)
+            ):
+                existing["minimum_profit_probability"] = str(self._minimum_profit_probability)
+                con.execute("UPDATE paper_state SET data=? WHERE id=1", (_json(existing),))
             self._reconcile(con, existing)
             con.commit()
         finally:
@@ -166,6 +211,50 @@ class PaperBroker:
 
     def _connect(self):
         return sqlite3.connect(self.db_path, timeout=20, isolation_level=None)
+
+    @staticmethod
+    def _account_probability_floor(state):
+        if "minimum_profit_probability" not in state:
+            return None
+        floor = number(state["minimum_profit_probability"])
+        if not PROFIT_PROBABILITY_FLOOR <= floor < ONE:
+            raise ValueError("INVALID_STORED_PROFIT_PROBABILITY_THRESHOLD")
+        return floor
+
+    @staticmethod
+    def _stored_entry_policy(state):
+        if "entry_policy_version" not in state and "entry_model_version" not in state:
+            return None
+        version = state.get("entry_policy_version"), state.get("entry_model_version")
+        if version != EXPECTED_VALUE_VERSION:
+            raise ValueError("UNKNOWN_STORED_ENTRY_POLICY")
+        return version
+
+    def set_probability_universe(self, symbols, strategy_version: str, model_version: str):
+        """Replace this armed broker's hourly entry permissions from a trusted exchange listing."""
+        if self._minimum_profit_probability is None and not self._expected_value_policy:
+            raise ValueError("PROFIT_PROBABILITY_POLICY_DISABLED")
+        if self._expected_value_policy and (strategy_version, model_version) != EXPECTED_VALUE_VERSION:
+            raise ValueError("ENTRY_POLICY_VERSION_MISMATCH")
+        if isinstance(symbols, (str, bytes)) or not all(
+            isinstance(v, str) and 0 < len(v) <= 140 for v in (strategy_version, model_version)
+        ):
+            raise ValueError("INVALID_PROFIT_UNIVERSE")
+        members = (
+            dict(symbols)
+            if isinstance(symbols, dict)
+            else {
+                symbol: "USDT" if valid_symbol(symbol) and symbol.endswith("USDT") else None for symbol in symbols
+            }
+        )
+        if not all(
+            valid_symbol(symbol) and (asset is None or isinstance(asset, str) and asset.isalnum())
+            for symbol, asset in members.items()
+        ):
+            raise ValueError("INVALID_PROFIT_UNIVERSE")
+        self._active = {
+            (symbol, "1h", strategy_version, model_version): (None, asset) for symbol, asset in members.items()
+        }
 
     @staticmethod
     def _state(con):
@@ -223,7 +312,7 @@ class PaperBroker:
     def record_failure(self, reason, now=None, *, symbol=None):
         now = _timestamp(now)
         with self._transaction() as (con, s):
-            if symbol in SYMBOLS:
+            if valid_symbol(symbol):
                 counts = s.setdefault("symbol_failures", {})
                 counts[symbol] = counts.get(symbol, 0) + 1
                 failures = counts[symbol]
@@ -235,22 +324,22 @@ class PaperBroker:
                 s["circuit_until"] = max(s["circuit_until"], now + self._limits.failure_pause_seconds)
                 self._event(con, now, "CIRCUIT_OPEN", "Market data failures")
 
-    def protect(self, quote, rules, now=None):
+    def protect(self, quote, rules, now=None, *, route=None):
         """Apply quote-level protection even with no candle, prediction, strategy or fresh signal."""
-        return self._tick(None, quote, rules, None, _timestamp(now), None)
+        return self._tick(None, quote, rules, None, _timestamp(now), None, route)
 
-    def position(self, symbol):
+    def position(self, symbol=None):
         con = self._connect()
         try:
             p = self._state(con)["position"]
-            return _public_position(p)[0] if p and p["symbol"] == symbol else None
+            return _public_position(p)[0] if p and (symbol is None or p["symbol"] == symbol) else None
         finally:
             con.close()
 
-    def process(self, *, candle, quote, rules, intent, now=None, cycle_id=None):
-        return self._tick(candle, quote, rules, intent, _timestamp(now), cycle_id)
+    def process(self, *, candle, quote, rules, intent, now=None, cycle_id=None, route=None):
+        return self._tick(candle, quote, rules, intent, _timestamp(now), cycle_id, route)
 
-    def _tick(self, candle, quote, rules, intent, now, cycle_id):
+    def _tick(self, candle, quote, rules, intent, now, cycle_id, route):
         symbol = getattr(quote, "symbol", None) or getattr(candle, "symbol", "")
         candle_ts = getattr(candle, "ts", 0)
         interval = getattr(candle, "interval", "")
@@ -263,6 +352,16 @@ class PaperBroker:
                 if old:
                     return json.loads(old[0])
             ref = _row_id(symbol, interval, candle_ts, intent.action)
+            profit_chance = probability(intent.profit_probability)
+            installed = self._stored_entry_policy(s)
+            versions = intent.strategy_version, intent.model_version
+            floor = None if installed else self._account_probability_floor(s)
+            if not installed and versions == LEGACY_PROBABILITY_VERSION:
+                floor = max(floor or ZERO, PROFIT_PROBABILITY_FLOOR)
+            try:
+                edge = net_return_margin(intent.expected_net_return, intent.uncertainty)
+            except ValueError:
+                edge = None
             result = {
                 "signal_id": ref,
                 "timestamp": now,
@@ -277,6 +376,13 @@ class PaperBroker:
                 "strategy_version": str(intent.strategy_version)[:140],
                 "model_version": str(intent.model_version)[:140],
                 "confidence": _safe_float(intent.confidence),
+                "entry_regime": intent.entry_regime
+                if intent.entry_regime in ("bull", "bear", "sideways")
+                else None,
+                "profit_probability": float(profit_chance) if profit_chance is not None else None,
+                "minimum_profit_probability": _safe_float(floor),
+                "entry_rule": "positive_net_expectancy" if installed else None,
+                "net_edge": _safe_float(edge),
                 "expected_net_return": _safe_float(intent.expected_net_return),
                 "uncertainty": _safe_float(intent.uncertainty),
                 "expires_at": _safe_float(intent.expires_at),
@@ -285,16 +391,35 @@ class PaperBroker:
                 "stop_loss": None,
                 "take_profit": None,
             }
+            if isinstance(intent.profit_probability, D) and profit_chance is not None:
+                result["profit_probability_decimal"] = str(profit_chance)
             prior = _equity(s)
             marked = False
             try:
                 if now < s["last_ts"]:
                     raise ValueError("OUT_OF_ORDER_TICK")
                 bid, ask, bid_qty, ask_qty = quote_values(quote, now, self._limits)
+                active = self._active
+                p = s["position"]
+                if route is not None and (
+                    route.quote != quote or route.rules != rules or route.limits != self._limits
+                ):
+                    raise ValueError("CONVERSION_QUOTE_MISMATCH")
+                if p and p["symbol"] == symbol and p.get("requires_route", False) != (route is not None):
+                    raise ValueError("POSITION_CONVERSION_ROUTE_MISMATCH")
+                if p and p["symbol"] == symbol and route is not None and p.get("quote_asset") != route.currency:
+                    raise ValueError("POSITION_CONVERSION_ROUTE_MISMATCH")
+                if (
+                    self._minimum_profit_probability is None
+                    and not self._expected_value_policy
+                    and symbol not in SYMBOLS
+                    and not (p and p["symbol"] == symbol)
+                    and not any(key[0] == symbol for key in active)
+                ):
+                    raise ValueError("UNKNOWN_SYMBOL")
                 if quote.ts < s["last_quote"].get(symbol, 0):
                     raise ValueError("OUT_OF_ORDER_QUOTE")
                 s["last_quote"][symbol] = quote.ts
-                p = s["position"]
                 if p and p["symbol"] == symbol:
                     p["mark"] = str(bid)
                 marked = not p or p["symbol"] == symbol
@@ -304,7 +429,7 @@ class PaperBroker:
                 if forced:
                     p["exit_reason"] = forced
                     key = _row_id("protect", p["id"], quote.ts)
-                    self._order(con, s, quote, rules, intent, "SELL", key, forced, now, result)
+                    self._order(con, s, quote, rules, intent, "SELL", key, forced, now, result, route=route)
                 elif not is_signal:
                     result.update(action="HOLD" if p else "NO_TRADE", reason="PROTECTION_CHECK")
                 elif intent.action in {"HOLD", "NO_TRADE"}:
@@ -326,11 +451,30 @@ class PaperBroker:
                         reason = _block(s, now, self._limits)
                         if reason:
                             raise ValueError(reason)
+                        if installed:
+                            if not self._expected_value_policy or versions != installed:
+                                raise ValueError("ENTRY_POLICY_VERSION_MISMATCH")
+                            if edge is None or edge <= ZERO:
+                                raise ValueError("INSUFFICIENT_NET_EDGE")
+                        elif versions == EXPECTED_VALUE_VERSION:
+                            raise ValueError("EXPECTED_VALUE_POLICY_DISABLED")
                         version = (symbol, interval, intent.strategy_version, intent.model_version)
-                        if version not in self._active:
+                        if version not in active:
                             raise ValueError("STRATEGY_NOT_ACTIVE")
-                        if version in self._active_until and now > self._active_until[version]:
+                        deadline, quote_asset = active[version]
+                        if deadline is not None and now > deadline:
                             raise ValueError("STRATEGY_APPROVAL_EXPIRED")
+                        if (quote_asset != "USDT") != (route is not None):
+                            raise ValueError(
+                                "CONVERSION_ROUTE_REQUIRED" if route is None else "UNEXPECTED_CONVERSION_ROUTE"
+                            )
+                        if route is not None and quote_asset is not None and route.currency != quote_asset:
+                            raise ValueError("CONVERSION_CURRENCY_MISMATCH")
+                        if floor is not None:
+                            if profit_chance is None:
+                                raise ValueError("INVALID_PROFIT_PROBABILITY")
+                            if profit_chance <= floor:
+                                raise ValueError("PROFIT_PROBABILITY_THRESHOLD")
                         if now > candle.ts + INTERVALS[interval] + 90:
                             raise ValueError("NEXT_OPEN_ENTRY_WINDOW_PASSED")
                         if p:
@@ -357,11 +501,20 @@ class PaperBroker:
                         now,
                         result,
                         candle,
+                        route=route,
                     )
                 else:
                     raise ValueError("INVALID_ACTION")
             except (ValueError, AttributeError, TypeError, ArithmeticError) as exc:
                 # The policy path validates everything before writing a fill. Database errors roll back.
+                if (
+                    str(exc) == "PARTIAL_EXIT_WOULD_LEAVE_DUST"
+                    and intent.action == "SELL"
+                    and intent.limit_price is None
+                    and s["position"]
+                    and not s["position"]["exit_reason"]
+                ):
+                    s["position"]["exit_reason"] = str(intent.reason or "SELL")[:300]
                 result.update(
                     status="REJECTED", reason=str(exc)[:300] if isinstance(exc, ValueError) else "INVALID_INPUT"
                 )
@@ -405,7 +558,64 @@ class PaperBroker:
             return "HOLDING_HORIZON"
         return ""
 
-    def _order(self, con, s, quote, rules, intent, action, key, reason, now, result, candle=None):
+    def _routed_fill(self, route, side, requested, step, state, stop, now, sell_minimum):
+        """Price both legs against unconsumed depth and enforce risk on executable net proceeds."""
+        consumed = {}
+        for name, entry in state["depth"].items():
+            if entry["ts"] >= now - self._limits.quote_age_seconds:
+                symbol, book_side = name.rsplit("/", 1)
+                consumed[(symbol, book_side, entry["ts"])] = number(entry["qty"])
+        cash = number(state["cash"])
+        equity = _equity(state)
+        maximum_exposure = number(self._limits.max_exposure)
+        risk_budget = equity * number(self._limits.risk_per_trade)
+        desired = requested
+        risk = ZERO
+        for _ in range(8):
+            fill = route.fill(side, desired, max_cash=cash if side == "BUY" else None, consumed=consumed)
+            qty, price, fee, delta = map(number, (fill.qty, fill.price, fill.fee, fill.cash_delta))
+            if not ZERO < qty <= desired or qty % step or price <= ZERO or fee < ZERO:
+                raise ValueError("INVALID_CONVERSION_FILL")
+            expected_delta = -(qty * price + fee) if side == "BUY" else qty * price - fee
+            if (side == "BUY" and delta >= ZERO) or (side == "SELL" and delta <= ZERO):
+                raise ValueError("INVALID_CONVERSION_FILL")
+            if abs(delta - expected_delta) > max(D("1e-16"), abs(delta) * D("1e-18")):
+                raise ValueError("CONVERSION_CASH_MISMATCH")
+            if side == "SELL":
+                safe_qty = sell_without_dust(number(state["position"]["qty"]), qty, sell_minimum, step)
+                if safe_qty < qty:
+                    desired = safe_qty
+                    continue
+                break
+            liquidation = route.fill("SELL", qty, consumed=consumed)
+            if liquidation.qty != qty or number(liquidation.cash_delta) <= ZERO:
+                raise ValueError("INSUFFICIENT_CONVERSION_EXIT_LIQUIDITY")
+            spent = -delta
+            if spent > cash:
+                raise ValueError("INSUFFICIENT_CASH")
+            risk = spent * stop + max(ZERO, spent - liquidation.cash_delta)
+            mark = qty * number(route.quote.bid)
+            exposure_basis = max(qty * price, (ONE - maximum_exposure) * mark + maximum_exposure * spent)
+            ratio = min(risk_budget / risk, equity * maximum_exposure / exposure_basis)
+            if ratio >= ONE:
+                break
+            desired = floor_step(min(qty - step, qty * ratio), step)
+            if desired <= ZERO:
+                raise ValueError("CONVERSION_RISK_LIMIT")
+        else:
+            raise ValueError("CONVERSION_RISK_LIMIT")
+        updates = {}
+        for leg in fill.legs:
+            name = leg["symbol"] + "/" + leg["side"]
+            ts = leg["ts"]
+            previous = updates.get(name, state["depth"].get(name, {}))
+            if ts < previous.get("ts", 0) or not now - self._limits.quote_age_seconds <= ts <= now:
+                raise ValueError("STALE_CONVERSION_LEG")
+            used = number(previous["qty"]) if ts == previous.get("ts") else ZERO
+            updates[name] = {"ts": ts, "qty": str(used + number(leg["qty"]))}
+        return fill, updates, risk
+
+    def _order(self, con, s, quote, rules, intent, action, key, reason, now, result, candle=None, *, route=None):
         if con.execute("SELECT 1 FROM paper_fills WHERE id=?", (key,)).fetchone():
             raise ValueError("DUPLICATE_ORDER")
         minimum, step, min_notional = market_rules(rules)
@@ -416,8 +626,10 @@ class PaperBroker:
         side = "BUY" if buy else "SELL"
         depth_key = quote.symbol + "/" + side
         old_depth = s["depth"].get(depth_key, {})
+        if route is None and old_depth.get("ts", 0) > quote.ts:
+            raise ValueError("OUT_OF_ORDER_QUOTE")
         consumed = number(old_depth["qty"]) if old_depth.get("ts") == quote.ts else ZERO
-        remaining_depth = max(ZERO, (ask_qty if buy else bid_qty) - consumed)
+        remaining_depth = max(ZERO, (ask_qty if buy else bid_qty) - (consumed if route is None else ZERO))
         p = s["position"]
         cash = number(s["cash"])
         if buy:
@@ -425,12 +637,14 @@ class PaperBroker:
             price, target = entry_size(_equity(s), cash, bid, ask, stop, self._limits, number(candle.close), tick)
             spread = (ask - bid) / ((ask + bid) / 2)
             impact = (price / ask - ONE) + (ONE - execution_price(bid, slip, tick, False) / bid)
-            # The versioned research model already subtracts 32 bps round trip.
-            haircut = max(ZERO, spread + 2 * fee + impact - D("0.0032"))
-            revised_net = number(intent.expected_net_return) - haircut
+            revised_net = number(intent.expected_net_return)
+            if self._minimum_profit_probability is None and not self._expected_value_policy:
+                # Legacy research models use a fixed 32 bps; the profit forecast uses this quote's costs.
+                revised_net -= max(ZERO, spread + 2 * fee + impact - D("0.0032"))
             result["expected_net_return"] = float(revised_net)
             if revised_net <= number(intent.uncertainty):
                 raise ValueError("INSUFFICIENT_NET_EDGE_AT_QUOTE")
+            result["net_edge"] = float(revised_net - number(intent.uncertainty))
             stop_loss = price * (ONE - stop)
             profit = None if intent.take_profit is None else number(intent.take_profit)
             if profit is not None and profit <= price:
@@ -439,7 +653,7 @@ class PaperBroker:
             price = execution_price(bid, slip, tick, False)
             target = number(p["qty"]) / (2 if action == "REDUCE_POSITION" else 1)
         target = floor_step(target, step)
-        qty = floor_step(min(remaining_depth, target), step)
+        qty = floor_step(cap_order_size(min(remaining_depth, target), price, rules), step)
         result["proposed_position_size"] = float(target)
         if buy:
             result.update(
@@ -451,6 +665,31 @@ class PaperBroker:
             raise ValueError("MINIMUM_ORDER")
         if qty <= 0 or qty < minimum or qty * price < min_notional:
             raise ValueError("INSUFFICIENT_LIQUIDITY")
+        sell_minimum = None
+        if not buy:
+            sell_minimum = ceil_step(max(minimum, min_notional / price), step)
+            if route is None:
+                qty = sell_without_dust(number(p["qty"]), qty, sell_minimum, step)
+            else:
+                sell_minimum = max(sell_minimum, route.minimum_sell_qty())
+        notional = price * qty
+        commission = notional * fee
+        cash_delta = -(notional + commission) if buy else notional - commission
+        legs, residue, bridge_fee = [], None, ZERO
+        depth_updates = {depth_key: {"ts": quote.ts, "qty": str(consumed + qty)}}
+        if route is not None:
+            routed, depth_updates, risk = self._routed_fill(
+                route, side, qty, step, s, stop if buy else None, now, sell_minimum
+            )
+            qty, price, commission, cash_delta = routed.qty, routed.price, routed.fee, routed.cash_delta
+            notional = price * qty
+            legs, residue = routed.legs, routed.residue
+            bridge_fee = number(routed.bridge_fee_usdt)
+            if buy:
+                stop_loss = price * (ONE - stop)
+                if profit is not None and profit <= price:
+                    raise ValueError("INVALID_TAKE_PROFIT")
+                result.update(stop_loss=float(stop_loss), estimated_risk=float(risk))
         # Marketable IOC limits take liquidity at the modeled executable price, with no queue assumptions.
         order_limit = intent.limit_price if candle is not None else None
         if order_limit is not None:
@@ -459,13 +698,11 @@ class PaperBroker:
                 raise ValueError("INVALID_LIMIT_PRICE")
             if (buy and price > cap) or (not buy and price < cap):
                 raise ValueError("LIMIT_NOT_MARKETABLE")
-        notional = price * qty
-        commission = notional * fee
         realized = ZERO
         closed = False
         outcome = None
         if buy:
-            spent = notional + commission
+            spent = -cash_delta
             if spent > cash:
                 raise ValueError("INSUFFICIENT_CASH")
             cash -= spent
@@ -482,13 +719,21 @@ class PaperBroker:
                 "strategy_version": intent.strategy_version,
                 "model_version": intent.model_version,
                 "interval": candle.interval,
+                "requires_route": route is not None,
+                "quote_asset": route.currency if route is not None else "USDT",
+                "bridge_symbol": route.bridge.symbol if route is not None else None,
+                "bridge_inverse": route.inverse if route is not None else False,
+                "entry_regime": result["entry_regime"],
+                "expected_net_return": result["expected_net_return"],
+                "uncertainty": result["uncertainty"],
+                "net_edge": result["net_edge"],
                 "realized": "0",
                 "exit_reason": "",
             }
         else:
             old_qty, old_cost = number(p["qty"]), number(p["cost_basis"])
             sold_cost = old_cost if qty == old_qty else old_cost * qty / old_qty
-            proceeds = notional - commission
+            proceeds = cash_delta
             realized = proceeds - sold_cost
             cash += proceeds
             rest, rest_cost = old_qty - qty, old_cost - sold_cost
@@ -513,19 +758,26 @@ class PaperBroker:
             "timestamp": now,
             "symbol": quote.symbol,
             "action": side,
-            "status": "PARTIAL" if qty < target else "FILLED",
+            "profit_probability": result["profit_probability"] if buy else None,
+            "status": "PARTIAL" if qty < target or (action == "SELL" and not closed) else "FILLED",
             "qty": float(qty),
             "requested_qty": float(target),
             "price": float(price),
-            "fee": float(commission),
-            "slippage_cost": float(qty * abs(price - (ask if buy else bid))),
+            "fee": float(commission + bridge_fee),
+            "slippage_cost": float(max(ZERO, qty * abs(price - (ask if buy else bid)) - bridge_fee)),
             "spread_cost": float(qty * (ask - bid) / 2),
             "notional": float(notional),
             "realized_pnl": float(realized),
             "position_pnl": outcome,
             "position_id": p["id"],
             "strategy_version": p["strategy_version"],
+            "entry_regime": p.get("entry_regime"),
+            "expected_net_return": p.get("expected_net_return"),
+            "uncertainty": p.get("uncertainty"),
+            "net_edge": p.get("net_edge"),
             "model_version": p["model_version"],
+            "requires_route": p.get("requires_route", False),
+            "quote_asset": p.get("quote_asset", "USDT"),
             "order_type": "LIMIT_IOC" if order_limit is not None else "MARKET_IOC",
             "reason": str(reason)[:300],
             "bid": float(bid),
@@ -535,8 +787,10 @@ class PaperBroker:
             "cost_after": "0" if closed else p["cost_basis"],
             "cash_after": str(cash),
         }
+        if route is not None:
+            fill.update(legs=legs, conversion_residue=residue, cash_delta=str(cash_delta))
         s.update(position=None if closed else p, cash=str(cash))
-        s["depth"][depth_key] = {"ts": quote.ts, "qty": str(consumed + qty)}
+        s["depth"].update(depth_updates)
         con.execute("INSERT INTO paper_fills VALUES(?,?,?)", (key, now, _json(fill)))
         result.update(
             action="EMERGENCY_STOP" if reason == "KILL_SWITCH" else action,
@@ -615,6 +869,12 @@ class PaperBroker:
                 "circuit_until": s["circuit_until"],
                 "consecutive_losses": s["losses"],
                 "limits": s["limits"],
+                "minimum_profit_probability": None
+                if self._stored_entry_policy(s)
+                else _safe_float(self._account_probability_floor(s)),
+                "entry_policy_version": s.get("entry_policy_version"),
+                "entry_model_version": s.get("entry_model_version"),
+                "entry_rule": "positive_net_expectancy" if self._stored_entry_policy(s) else None,
                 "positions": pos,
                 "decisions": decisions,
                 "trades": trades,

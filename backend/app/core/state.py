@@ -19,6 +19,10 @@ class State:
                     symbol TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS jobs(
                     name TEXT PRIMARY KEY, ts INTEGER NOT NULL, state TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS spot_scan(id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS probability_hours(
+                    strategy TEXT NOT NULL, model TEXT NOT NULL, hour INTEGER NOT NULL,
+                    first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL, PRIMARY KEY(strategy, model, hour));
             """)
 
     def connect(self):
@@ -36,9 +40,31 @@ class State:
             )
             db.execute("DELETE FROM runtime_events WHERE id <= (SELECT MAX(id)-20000 FROM runtime_events)")
 
-    def observations(self):
+    def observations(self, symbols=None):
         with closing(self.connect()) as db:
-            return {key: json.loads(value) for key, value in db.execute("SELECT symbol,payload FROM observations")}
+            if symbols is None:
+                rows = db.execute("SELECT symbol,payload FROM observations")
+            else:
+                names = tuple(symbols)
+                where = ",".join("?" for _ in names)
+                rows = db.execute(f"SELECT symbol,payload FROM observations WHERE symbol IN ({where})", names)
+            return {key: json.loads(value) for key, value in rows}
+
+    def set_scan(self, scan):
+        with closing(self.connect()) as db, db:
+            db.execute("INSERT OR REPLACE INTO spot_scan VALUES(1,?)", (json.dumps(scan, allow_nan=False),))
+            if scan.get("state") == "OK" and scan.get("evaluated_batch", 0) > 0:
+                ts = scan["ts"]
+                db.execute(
+                    """INSERT INTO probability_hours VALUES(?,?,?,?,?)
+                    ON CONFLICT(strategy,model,hour) DO UPDATE SET last_ts=MAX(last_ts,excluded.last_ts)""",
+                    (scan["strategy"], scan["model"], ts // 3600, ts, ts),
+                )
+
+    def scan(self):
+        with closing(self.connect()) as db:
+            row = db.execute("SELECT payload FROM spot_scan WHERE id=1").fetchone()
+            return json.loads(row[0]) if row else {}
 
     def events(self):
         with closing(self.connect()) as db:
