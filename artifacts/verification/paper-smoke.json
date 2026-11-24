@@ -1,0 +1,85 @@
+{
+  "mode": "PAPER",
+  "status": "ONLINE",
+  "recorded_utc": "2026-11-24T04:33:16.158357+00:00",
+  "live_status": "NOT_READY_FOR_LIVE_TRADING",
+  "accounts": {
+    "primary": {
+      "initial_capital": 20.0,
+      "equity": 20.0,
+      "cash": 20.0,
+      "fill_count": 0,
+      "total_pnl": 0.0
+    },
+    "scale": {
+      "initial_capital": 1000.0,
+      "equity": 1000.0,
+      "cash": 1000.0,
+      "fill_count": 0,
+      "total_pnl": 0.0
+    }
+  },
+  "markets": {
+    "BTCUSDT": {
+      "last_closed_open_ts": 1795489200,
+      "quote": {
+        "symbol": "BTCUSDT",
+        "bid": 60528.0,
+        "ask": 60528.01,
+        "bid_qty": 0.35512,
+        "ask_qty": 6.18019,
+        "ts": 1795494788
+      },
+      "model_version": "softmax-7a24b2f90b79eb1e",
+      "forecast": {
+        "p_down": 0.3654693685871343,
+        "p_flat": 0.13319935224987683,
+        "p_up": 0.5013312791629888,
+        "expected_return": 0.0012145454053523173,
+        "uncertainty": 0.004153128342917175,
+        "ood": false,
+        "horizon_bars": 4,
+        "asof": 1795492800,
+        "expires_at": 1795496400,
+        "model_version": "softmax-7a24b2f90b79eb1e",
+        "status": "EXPERIMENTAL"
+      },
+      "decision": "NO_TRADE",
+      "reason": "independent research evidence insufficient"
+    },
+    "ETHUSDT": {
+      "last_closed_open_ts": 1795489200,
+      "quote": {
+        "symbol": "ETHUSDT",
+        "bid": 1701.61,
+        "ask": 1701.62,
+        "bid_qty": 10.0465,
+        "ask_qty": 47.3836,
+        "ts": 1795494793
+      },
+      "model_version": "softmax-2d68c2925665ed37",
+      "forecast": {
+        "p_down": 0.37250696606970923,
+        "p_flat": 0.15438683913500764,
+        "p_up": 0.47310619479528315,
+        "expected_return": 0.0011722611556750798,
+        "uncertainty": 0.00303218403591958,
+        "ood": false,
+        "horizon_bars": 4,
+        "asof": 1795492800,
+        "expires_at": 1795496400,
+        "model_version": "softmax-2d68c2925665ed37",
+        "status": "EXPERIMENTAL"
+      },
+      "decision": "NO_TRADE",
+      "reason": "independent research evidence insufficient"
+    }
+  },
+  "jobs": [
+    {
+      "name": "monthly_research",
+      "ts": 1795494786,
+      "state": "WAITING_FOR_COMPLETE_MONTH"
+    }
+  ]
+}

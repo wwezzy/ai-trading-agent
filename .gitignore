@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+var/
+state/
+backups/
+.env
+.env.*
+!.env.example
+*.sqlite*
+.operator-token
+*.log

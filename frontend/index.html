@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Контур · Торговый терминал</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><aside><div class="brand"><span class="brand-mark" aria-hidden="true">∿</span> Контур</div>
+<nav aria-label="Разделы терминала">
+<button class="active" data-page="overview"><span>◫</span> Обзор</button>
+<button data-page="market"><span>⌁</span> Анализ рынка</button>
+<button data-page="risk"><span>◇</span> Риск-центр</button>
+<button data-page="trades"><span>⇄</span> Исполнения</button>
+<button data-page="research"><span>⊞</span> Лаборатория</button>
+<button data-page="logs"><span>≡</span> Журнал</button></nav>
+<div class="side-foot"><span class="lamp"></span> Локальный терминал</div></aside>
+<main><header><div><span class="mode">PAPER</span><span class="context">Спот · USDT</span></div>
+<label class="account"><span>Портфель</span><select id="account"><option value="primary">Основной · 20 USDT</option><option value="scale">Масштаб · 1 000 USDT</option></select></label></header>
+<div class="content"><div class="title-row"><h1 id="title">Обзор портфеля</h1><span class="status" id="status">Подключение…</span></div>
+<div id="notice" role="status" aria-live="polite"></div><div id="view"></div></div>
+<footer>Контур <span>·</span> Виртуальное исполнение <span>·</span> Время UTC</footer></main>
+<dialog id="access"><form method="dialog"><h2>Доступ оператора</h2><p>Команда <code>python -m backend.app token</code> выводит токен локального терминала.</p>
+<label>Токен <input type="password" autocomplete="off" id="token"></label><div class="actions"><button value="cancel">Отмена</button><button value="save" class="accent">Применить</button></div></form></dialog>
+</body></html>

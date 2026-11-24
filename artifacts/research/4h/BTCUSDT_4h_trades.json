@@ -1,0 +1,149 @@
+{
+  "trend": [],
+  "momentum": [],
+  "reversion": [],
+  "crossover": [],
+  "breakout": [],
+  "vol_breakout": [],
+  "regime_adaptive": [],
+  "ml_class": [],
+  "ml_return": [],
+  "naive_momentum": [
+    {
+      "entry_ts": 1777838400,
+      "exit_ts": 1777896000,
+      "pnl": -0.015312778600000243,
+      "regime": "bull",
+      "reason": "horizon",
+      "price": 78746.39
+    },
+    {
+      "entry_ts": 1784505600,
+      "exit_ts": 1784520000,
+      "pnl": -0.09284006160000047,
+      "regime": "bull",
+      "reason": "stop",
+      "price": 63729.38
+    },
+    {
+      "entry_ts": 1784995200,
+      "exit_ts": 1785052800,
+      "pnl": -0.0014161528000009582,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 64331.38
+    },
+    {
+      "entry_ts": 1785139200,
+      "exit_ts": 1785182400,
+      "pnl": -0.0870618839999997,
+      "regime": "sideways",
+      "reason": "stop",
+      "price": 64302.42
+    },
+    {
+      "entry_ts": 1785686400,
+      "exit_ts": 1785744000,
+      "pnl": -0.05513604240000003,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 62583.53
+    },
+    {
+      "entry_ts": 1786161600,
+      "exit_ts": 1786219200,
+      "pnl": -0.013263070400000743,
+      "regime": "bull",
+      "reason": "horizon",
+      "price": 65036.35
+    },
+    {
+      "entry_ts": 1786305600,
+      "exit_ts": 1786363200,
+      "pnl": -0.02894943590000043,
+      "regime": "bull",
+      "reason": "horizon",
+      "price": 65086.91
+    },
+    {
+      "entry_ts": 1786449600,
+      "exit_ts": 1786449600,
+      "pnl": -0.08696953169999944,
+      "regime": "bear",
+      "reason": "stop",
+      "price": 63589.91
+    },
+    {
+      "entry_ts": 1786521600,
+      "exit_ts": 1786579200,
+      "pnl": -0.05055553890000031,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 63441.9
+    },
+    {
+      "entry_ts": 1786752000,
+      "exit_ts": 1786809600,
+      "pnl": -0.013035967199999554,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 63062.69
+    },
+    {
+      "entry_ts": 1786824000,
+      "exit_ts": 1786881600,
+      "pnl": -0.03142398000000046,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 62975.85
+    },
+    {
+      "entry_ts": 1786896000,
+      "exit_ts": 1786953600,
+      "pnl": 0.01819283069999944,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 63476.34
+    },
+    {
+      "entry_ts": 1786968000,
+      "exit_ts": 1787025600,
+      "pnl": 0.03843116309999939,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 64146.49
+    },
+    {
+      "entry_ts": 1787054400,
+      "exit_ts": 1787112000,
+      "pnl": -0.022638190000001224,
+      "regime": "bull",
+      "reason": "horizon",
+      "price": 64292.1
+    },
+    {
+      "entry_ts": 1791100800,
+      "exit_ts": 1791158400,
+      "pnl": 0.06896189039999978,
+      "regime": "bull",
+      "reason": "horizon",
+      "price": 86478.08
+    },
+    {
+      "entry_ts": 1791720000,
+      "exit_ts": 1791777600,
+      "pnl": 0.012753523299999792,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 83562.89
+    },
+    {
+      "entry_ts": 1791792000,
+      "exit_ts": 1791878400,
+      "pnl": -0.023352749399999873,
+      "regime": "bear",
+      "reason": "stop",
+      "price": 83820.57
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+name: Container smoke test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: paper-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image and exercise local paper controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PAPER_CONTROL_TOKEN
+          PAPER_CONTROL_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$PAPER_CONTROL_TOKEN"
+          trap 'docker compose down --volumes --remove-orphans' EXIT
+          docker compose config --quiet
+          docker compose build --pull
+          docker compose up --detach
+          base=http://127.0.0.1:8765
+          auth=(-H "Authorization: Bearer $PAPER_CONTROL_TOKEN")
+          ready() {
+            curl -fsS --max-time 4 --retry 15 --retry-delay 1 --retry-all-errors "$base/" >/dev/null
+          }
+          ready
+          test "$(docker compose exec -T terminal id -u)" = "10001"
+          docker compose exec -T terminal python -m backend.app.data.verify
+          code="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/api/status/primary")"
+          test "$code" = 401
+          curl -fsS "${auth[@]}" "$base/api/status/primary" |
+            jq -e '.mode == "PAPER" and .live_status == "NOT_READY_FOR_LIVE_TRADING"'
+          curl -fsS "${auth[@]}" -H 'Content-Type: application/json' \
+            -d '{"account":"primary","enabled":true}' "$base/api/kill" |
+            jq -e '.enabled == true'
+          docker compose restart terminal
+          ready
+          curl -fsS "${auth[@]}" "$base/api/status/primary" |
+            jq -e '.portfolio.kill_switch == true or .portfolio.kill_switch == 1'

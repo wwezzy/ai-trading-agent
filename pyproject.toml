@@ -1,0 +1,18 @@
+[project]
+name = "ai-trading-agent"
+version = "0.1.0"
+description = "Local quantitative spot research and autonomous paper trading"
+requires-python = ">=3.12"
+dynamic = ["dependencies"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 115
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

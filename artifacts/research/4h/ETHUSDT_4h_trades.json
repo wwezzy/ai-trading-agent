@@ -1,0 +1,53 @@
+{
+  "trend": [],
+  "momentum": [],
+  "reversion": [],
+  "crossover": [],
+  "breakout": [],
+  "vol_breakout": [],
+  "regime_adaptive": [],
+  "ml_class": [],
+  "ml_return": [],
+  "naive_momentum": [
+    {
+      "entry_ts": 1786291200,
+      "exit_ts": 1786348800,
+      "pnl": -0.020949123999999486,
+      "regime": "sideways",
+      "reason": "horizon",
+      "price": 1924.1
+    },
+    {
+      "entry_ts": 1786809600,
+      "exit_ts": 1786867200,
+      "pnl": -0.027307762999999596,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 1880.41
+    },
+    {
+      "entry_ts": 1786896000,
+      "exit_ts": 1786953600,
+      "pnl": 0.03886207199999969,
+      "regime": "bear",
+      "reason": "horizon",
+      "price": 1899.78
+    },
+    {
+      "entry_ts": 1786968000,
+      "exit_ts": 1787025600,
+      "pnl": -0.04760744999999922,
+      "regime": "low_vol",
+      "reason": "horizon",
+      "price": 1893.54
+    },
+    {
+      "entry_ts": 1787083200,
+      "exit_ts": 1787140800,
+      "pnl": 0.009810909000000478,
+      "regime": "sideways",
+      "reason": "horizon",
+      "price": 1921.9
+    }
+  ]
+}

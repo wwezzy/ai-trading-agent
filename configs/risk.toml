@@ -1,0 +1,16 @@
+# Decimal fractions. Immutable for each initialized paper account.
+[risk]
+risk_per_trade = 0.005
+max_exposure = 0.50
+daily_loss = 0.02
+weekly_loss = 0.04
+drawdown = 0.08
+consecutive_losses = 3
+cooldown_seconds = 86400
+quote_age_seconds = 15
+max_spread = 0.003
+max_gap = 0.02
+fee_rate = 0.001
+slippage = 0.0005
+min_stop = 0.01
+max_stop = 0.05
