@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Контур · Отчёт о бумажной торговле</title>
+<style>
+  :root {
+    --ink: #152e36; --muted: #50646a; --rule: #cbd7d5; --paper: #f5f7f3;
+    --teal: #075e56; --amber: #8e4c1c; --white: #fffffc;
+    font: 16px/1.52 "Inter", "Segoe UI", Arial, sans-serif; color: var(--ink);
+    background: var(--paper); font-variant-numeric: tabular-nums;
+  }
+  *, ::before, ::after { box-sizing: border-box; }
+  body { margin: 0; }
+  h1, h2, h3, p, dl, figure { margin: 0; }
+  a { color: var(--teal); text-underline-offset: .25em; }
+  a:hover { text-decoration-thickness: .13em; }
+  :focus-visible { outline: 3px solid #176fa0; outline-offset: 3px; }
+  .wrap { width: min(1160px, calc(100% - 64px)); margin: auto; }
+  .topline { border-bottom: 1px solid var(--rule); background: var(--white); }
+  .topbar, nav, .brand, .section-head, .card-head, .scan-label, .closing { display: flex; align-items: center; }
+  .topbar { justify-content: space-between; min-height: 62px; gap: 16px; }
+  .brand { gap: 10px; font-weight: 650; font-size: .9rem; }
+  .mark { display: grid; align-items: center; grid-template-columns: repeat(4, 3px); gap: 3px;
+          width: 32px; height: 32px; justify-content: center; background: var(--ink); border-radius: 8px; }
+  .mark i { background: #b7e5d2; height: 10px; border-radius: 2px; }
+  .mark i:nth-child(2) { height: 18px; } .mark i:nth-child(3) { height: 13px; }
+  .mark i:nth-child(4) { height: 21px; }
+  nav { gap: 26px; } nav a { color: var(--ink); font-size: .88rem; font-weight: 550; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .skip { position: fixed; top: -5rem; left: 12px; z-index: 2; padding: 8px 16px; background: white; }
+  .skip:focus { top: 8px; }
+  main { padding: 35px 0 26px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, .64fr); align-items: center;
+          gap: 48px; padding: 10px 0 32px; border-bottom: 1px solid var(--rule); }
+  .eyebrow { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .13em; color: var(--teal); }
+  h1 { margin: 3px 0 4px; font-weight: 650; font-size: clamp(3.2rem, 6vw, 4.7rem); letter-spacing: -.065em; line-height: 1.05; }
+  .dek { max-width: 55ch; font-size: 1.03rem; color: var(--muted); }
+  .asof { margin-top: 14px; font-size: .8rem; color: var(--muted); }
+  .gap { border-left: 3px solid #b36a31; background: #f4ecdf; border-radius: 0 9px 9px 0; padding: 17px 21px; }
+  .gap .eyebrow { color: var(--amber); }
+  .gap h2 { font-size: 1.4rem; margin: 3px 0 6px; line-height: 1.25; }
+  .gap p:last-child { color: #64492e; font-size: .92rem; }
+  h2 { font-size: 1.55rem; letter-spacing: -.035em; line-height: 1.3; font-weight: 650; }
+  .section-head, .card-head, .scan-label { justify-content: space-between; gap: 12px; }
+  .summary { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; padding: 26px 0 32px; }
+  .account-list { margin-top: 14px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+  .account { padding: 19px 20px; border: 1px solid var(--rule); border-radius: 12px; background: var(--white); }
+  .account.scale { background: #183f42; border-color: #183f42; color: #fff; }
+  .card-head { align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+  h3 { font-size: 1.02rem; font-weight: 650; }
+  .start { color: var(--muted); font-size: .8rem; } .scale .start { color: #c8ded9; }
+  .balance { margin: 15px 0 0; font-size: clamp(1.8rem, 3vw, 2.55rem); letter-spacing: -.055em; font-weight: 600; line-height: 1.2; }
+  .unit { margin-left: 2px; font-size: .65rem; letter-spacing: .02em; font-weight: 600; }
+  .gain { color: var(--teal); font-weight: 650; font-size: .9rem; margin-top: 3px; }
+  .scale .gain { color: #a6efd0; }
+  .account dl { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: .83rem; }
+  .scale dl { border-color: #496b69; }
+  .account dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 3px 0; }
+  dt { color: var(--muted); } .scale dt { color: #c8ded9; } dd { margin: 0; text-align: right; font-weight: 600; }
+  .scan { padding-left: 25px; border-left: 1px solid var(--rule); }
+  .scan ol { list-style: none; padding: 0; margin: 15px 0 0; }
+  .scan li { margin-bottom: 8px; } .scan-label { font-size: .83rem; }
+  .track { background: #e1e8e3; height: 4px; margin-top: 3px; border-radius: 2px; overflow: hidden; }
+  .track span { display: block; width: var(--size); height: 100%; background: #47867a; }
+  .scan-note, .note { color: var(--muted); font-size: .84rem; }
+  .section { margin-top: 6px; border-top: 1px solid var(--rule); padding: 25px 0 13px; }
+  .section-head { margin-bottom: 11px; align-items: baseline; }
+  .section-head > p { color: var(--muted); font-size: .85rem; }
+  .ledger { border-top: 1px solid var(--rule); }
+  details { border-bottom: 1px solid var(--rule); }
+  summary { cursor: pointer; list-style: none; position: relative; display: grid; align-items: center;
+            grid-template-columns: minmax(130px,1fr) minmax(100px,1fr) minmax(105px,.8fr) minmax(100px,.75fr) 20px;
+            gap: 12px; padding: 14px 8px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--teal);
+                  border-bottom: 2px solid var(--teal); transform: rotate(45deg); justify-self: center; }
+  details[open] summary::after { transform: rotate(225deg); }
+  summary:hover { background: #eaf0eb; }
+  .symbol { font-weight: 700; } .meta { font-size: .85rem; color: var(--muted); }
+  .trade-pnl { font-weight: 650; text-align: right; white-space: nowrap; }
+  .up { color: var(--teal); } .down { color: #91442f; }
+  .panel { padding: 5px 10px 18px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .87rem; }
+  th { color: var(--muted); font-weight: 600; }
+  th, td { text-align: right; border-bottom: 1px solid var(--rule); padding: 8px; }
+  th:first-child, td:first-child { text-align: left; }
+  .fills { min-width: 610px; } .fills thead th { white-space: nowrap; }
+  .method { margin: 10px 0 5px; color: var(--muted); max-width: 90ch; font-size: .9rem; }
+  .research-table { margin: 10px 0; } .research-table td:first-child { font-weight: 600; }
+  .research-table small { display: block; color: var(--muted); font-weight: 400; }
+  .closing { margin: 18px 0 8px; padding: 16px 0; border-top: 1px solid var(--rule); flex-wrap: wrap; gap: 8px 24px; font-size: .88rem; }
+  @media (max-width: 910px) {
+    .summary { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+    .account { padding: 14px; } .scan { padding-left: 15px; }
+    .hero { gap: 24px; }
+  }
+  @media (max-width: 720px) {
+    .wrap { width: calc(100% - 32px); } main { padding-top: 18px; }
+    .brand { font-size: .8rem; } nav { gap: 14px; } nav a { font-size: .8rem; }
+    .hero, .summary { grid-template-columns: 1fr; gap: 16px; }
+    .hero { padding-bottom: 19px; } .asof { margin-top: 8px; }
+    .gap { padding: 11px 14px; } .gap h2 { font-size: 1.15rem; }
+    .summary { padding: 20px 0; gap: 22px; }
+    .scan { border: 0; padding: 0; }
+    .section-head { flex-wrap: wrap; gap: 2px; }
+    summary { grid-template-columns: minmax(0,1fr) auto 15px; column-gap: 6px; row-gap: 0; padding: 12px 4px; }
+    summary .date { grid-column: 1; grid-row: 2; }
+    summary .duration { grid-column: 2; grid-row: 2; justify-self: end; }
+    summary .trade-pnl { grid-column: 2; grid-row: 1; }
+    summary::after { grid-column: 3; grid-row: 1 / span 2; }
+    .panel { padding: 3px 0 13px; } th,td { padding: 7px 4px; }
+  }
+  @media (max-width: 440px) {
+    .topbar { min-height: 50px; } .mark { width: 26px; height: 26px; } .brand { gap: 6px; }
+    .account-list { gap: 7px; } .account { padding: 11px; }
+    .balance { font-size: 1.68rem; } .gain, .account dl { font-size: .75rem; } .account dl { margin-top: 11px; }
+    .account dl div { align-items: center; gap: 2px; } .unit { font-size: .56rem; }
+    .research-table { font-size: .77rem; }
+  }
+  @media print {
+    body { background: white; } .wrap { width: 100%; } nav, .skip { display: none; } .summary, .gap { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="topline"><div class="wrap topbar">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Торговый отчёт</div>
+  <nav aria-label="Разделы отчёта"><a href="#positions">Позиции</a><a href="#history">Проверки</a></nav>
+</div></header>
+<main class="wrap" id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="title">
+    <div><p class="eyebrow">Бумажная торговля · Binance Spot</p><h1 id="title">Контур</h1>
+      <p class="dek">Два виртуальных счёта торгуют по публичным котировкам. Сканер сравнивает спотовые пары по ожидаемой доходности с учётом издержек.</p>
+      <p class="asof">Снимок на <time datetime="2026-11-26T19:23:41Z">26 ноября 2026, 19:23:41 UTC</time><br>
+        В Казахстане — <time datetime="2026-11-27T00:23:41+05:00">27 ноября, 00:23:41</time></p>
+    </div>
+    <aside class="gap" aria-labelledby="gap-title"><p class="eyebrow">Исполнение · DODO/USDT</p>
+      <h2 id="gap-title">14 ч 05 м 42 с при горизонте 4 ч</h2>
+      <p>24 ноября между двумя оценками позиции прошло <strong>12 ч 02 м 35 с</strong>. По журналу нельзя восстановить цену возможного выхода внутри этого интервала.</p>
+    </aside>
+  </section>
+  <div class="summary">
+    <section aria-labelledby="account-title"><h2 id="account-title">Бумажные счета</h2>
+      <div class="account-list">
+        <article class="account"><div class="card-head"><h3>Основной</h3><span class="start">Старт 20 USDT</span></div>
+          <p class="balance">20,00 <span class="unit">USDT</span></p><p class="gain">0,00 USDT · 0,00%</p>
+          <dl><div><dt>Исполнения</dt><dd>0</dd></div><div><dt>Закрыто позиций</dt><dd>0</dd></div>
+          <div><dt>Комиссии, USDT</dt><dd>0,0000</dd></div><div><dt>Макс. просадка¹</dt><dd>0,00%</dd></div></dl>
+        </article>
+        <article class="account scale"><div class="card-head"><h3>Масштаб</h3><span class="start">Старт 1 000 USDT</span></div>
+          <p class="balance">1 009,60 <span class="unit">USDT</span></p><p class="gain">+9,60 USDT · +0,96%</p>
+          <dl><div><dt>Исполнения</dt><dd>7</dd></div><div><dt>Закрыто позиций</dt><dd>3</dd></div>
+          <div><dt>Комиссии, USDT</dt><dd>0,7764</dd></div><div><dt>Макс. просадка¹</dt><dd>0,41%</dd></div></dl>
+        </article>
+      </div>
+      <p class="note" style="margin-top:9px">¹ По записанным оценкам. На момент снимка оба счёта без открытых позиций.</p>
+    </section>
+    <figure class="scan" aria-labelledby="scan-title"><h2 id="scan-title">Отбор торговых пар</h2>
+      <ol>
+        <li><div class="scan-label"><span>В спотовом каталоге</span><strong>1 380</strong></div><div class="track" aria-hidden="true"><span style="--size:100%"></span></div></li>
+        <li><div class="scan-label"><span>Прошли фильтры</span><strong>787</strong></div><div class="track" aria-hidden="true"><span style="--size:57.03%"></span></div></li>
+        <li><div class="scan-label"><span>Проверены в этом часу</span><strong>787</strong></div><div class="track" aria-hidden="true"><span style="--size:57.03%"></span></div></li>
+        <li><div class="scan-label"><span>Получили оценку</span><strong>393</strong></div><div class="track" aria-hidden="true"><span style="--size:28.48%"></span></div></li>
+        <li><div class="scan-label"><span>Положительный запас доходности</span><strong>0</strong></div><div class="track" aria-hidden="true"></div></li>
+      </ol>
+      <figcaption class="scan-note">Последний сохранённый скан. Всего в журнале этой версии есть наблюдения за 29 разными часами.</figcaption>
+    </figure>
+  </div>
+  <section class="section" id="positions" aria-labelledby="positions-title">
+    <div class="section-head"><h2 id="positions-title">Журнал позиций</h2><p>Счёт «Масштаб» · 1 прибыльная из 3</p></div>
+    <div class="ledger">
+      <details>
+        <summary><span class="symbol">DODO/USDT</span><span class="meta date">24 ноября · 06:01 UTC</span>
+          <span class="meta duration">14 ч 05 м 42 с</span><span class="trade-pnl up">+11,8356 USDT</span></summary>
+        <div class="panel"><div class="table-wrap" tabindex="0" role="region" aria-label="Исполнения DODO/USDT, 24 ноября 06:01:07 UTC">
+          <table class="fills"><thead><tr><th scope="col">Время UTC</th><th scope="col">Сторона</th><th scope="col">Количество</th><th scope="col">Цена, USDT</th><th scope="col">Объём, USDT</th><th scope="col">Комиссия, USDT</th></tr></thead><tbody>
+            <tr><td><time datetime="2026-11-24T06:01:07+00:00">06:01:07</time></td><td>Покупка</td><td>4 818,7</td><td>0,04064</td><td>195,831968</td><td>0,195831968</td></tr>
+            <tr><td><time datetime="2026-11-24T20:06:43+00:00">20:06:43</time></td><td>Продажа</td><td>4 607,8</td><td>0,04318</td><td>198,964804</td><td>0,198964804</td></tr>
+            <tr><td><time datetime="2026-11-24T20:06:49+00:00">20:06:49</time></td><td>Продажа</td><td>210,9</td><td>0,04318</td><td>9,106662</td><td>0,009106662</td></tr>
+          </tbody></table></div>
+          <p class="method">При входе модель оценила долю прибыльных исходов среди аналогов в 44% при средней чистой доходности 0,8251% и стандартной ошибке 0,588%. Позиция закрыта по истечении срока удержания.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span class="symbol">NBISB/USDT</span><span class="meta date">25 ноября · 04:00 UTC</span>
+          <span class="meta duration">4 ч 00 м 04 с</span><span class="trade-pnl down">−2,2037 USDT</span></summary>
+        <div class="panel"><div class="table-wrap" tabindex="0" role="region" aria-label="Исполнения NBISB/USDT, 25 ноября 04:00:53 UTC">
+          <table class="fills"><thead><tr><th scope="col">Время UTC</th><th scope="col">Сторона</th><th scope="col">Количество</th><th scope="col">Цена, USDT</th><th scope="col">Объём, USDT</th><th scope="col">Комиссия, USDT</th></tr></thead><tbody>
+            <tr><td><time datetime="2026-11-25T04:00:53+00:00">04:00:53</time></td><td>Покупка</td><td>1,114</td><td>85,02</td><td>94,71228</td><td>0,09471228</td></tr>
+            <tr><td><time datetime="2026-11-25T08:00:57+00:00">08:00:57</time></td><td>Продажа</td><td>1,114</td><td>83,21</td><td>92,69594</td><td>0,09269594</td></tr>
+          </tbody></table></div>
+          <p class="method">При входе модель оценила долю прибыльных исходов среди аналогов в 54% при средней чистой доходности 0,7928% и стандартной ошибке 0,5226%. Позиция закрыта по истечении срока удержания.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span class="symbol">DODO/USDT</span><span class="meta date">25 ноября · 18:01 UTC</span>
+          <span class="meta duration">4 ч 18 м 21 с</span><span class="trade-pnl down">−0,0305 USDT</span></summary>
+        <div class="panel"><div class="table-wrap" tabindex="0" role="region" aria-label="Исполнения DODO/USDT, 25 ноября 18:01:07 UTC">
+          <table class="fills"><thead><tr><th scope="col">Время UTC</th><th scope="col">Сторона</th><th scope="col">Количество</th><th scope="col">Цена, USDT</th><th scope="col">Объём, USDT</th><th scope="col">Комиссия, USDT</th></tr></thead><tbody>
+            <tr><td><time datetime="2026-11-25T18:01:07+00:00">18:01:07</time></td><td>Покупка</td><td>2 209</td><td>0,04186</td><td>92,46874</td><td>0,09246874</td></tr>
+            <tr><td><time datetime="2026-11-25T22:19:28+00:00">22:19:28</time></td><td>Продажа</td><td>2 209</td><td>0,04193</td><td>92,62337</td><td>0,09262337</td></tr>
+          </tbody></table></div>
+          <p class="method">При входе модель оценила долю прибыльных исходов среди аналогов в 48% при средней чистой доходности 0,423% и стандартной ошибке 0,3888%. Позиция закрыта по истечении срока удержания.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="section" id="history" aria-labelledby="history-title">
+    <div class="section-head"><h2 id="history-title">Проверка на истории</h2><p>Доходность после комиссии, спреда и проскальзывания</p></div>
+    <table class="research-table"><thead><tr><th scope="col">Рынок и период, 2026</th><th scope="col">Старт 20 USDT</th><th scope="col">Старт 1 000 USDT</th></tr></thead>
+      <tbody><tr><td><a href="NET_EXPECTANCY_CHECK.md">BTC и ETH</a><small>8 апреля — 31 октября · 207 суток</small></td>
+        <td><strong class="down">−0,6595%</strong><small>0 из 2 прибыльных</small></td><td><strong class="down">−0,6684%</strong><small>0 из 2 прибыльных</small></td></tr>
+      <tr><td><a href="ALTCOIN_CHECK.md">Шесть альткоинов</a><small>1 сентября — 31 октября · 61 сутки</small></td>
+        <td><strong class="down">−1,31%</strong><small>1 из 5 прибыльных</small></td><td><strong class="down">−2,70%</strong><small>6 из 18 прибыльных</small></td></tr></tbody>
+    </table>
+    <p class="method">Исторические прогоны моделируют сделки на часовых свечах Binance. В обоих базовых сценариях хранение USDT дало лучший результат. При удвоении издержек стратегия не открыла ни одной позиции.</p>
+    <p class="method">Ноябрьский журнал выше охватывает другой период и использует котировки, полученные во время работы терминала. Его результат и доходности исторических проверок нельзя складывать. Три закрытые позиции дают мало данных для оценки будущего дохода.</p>
+  </section>
+  <footer class="closing"><a href="../artifacts/verification/paper-review-2026-11-27.json">Исходный снимок JSON</a>
+    <a href="PROJECT_GUIDE.md">Устройство и запуск проекта</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,147 @@
+{
+  "scope": "PAPER_ONLY",
+  "as_of_utc": "2026-11-26T19:23:41+00:00",
+  "strategy": "paper-net-expectancy-v2",
+  "model": "closed-analog-net-ev-48-v2",
+  "observed_hour_buckets": 29,
+  "scan": {
+    "listed": 1380,
+    "eligible": 787,
+    "checked_this_hour": 787,
+    "estimated_this_hour": 393,
+    "positive_edge": 0
+  },
+  "accounts": {
+    "primary": {
+      "initial_usdt": 20.0,
+      "ending_cash_usdt": 20.0,
+      "open_positions": 0,
+      "realized_usdt": 0.0,
+      "fee_usdt": 0.0,
+      "observed_max_drawdown": 0.0,
+      "fills": 0,
+      "closed_positions": []
+    },
+    "scale": {
+      "initial_usdt": 1000.0,
+      "ending_cash_usdt": 1009.601384236,
+      "open_positions": 0,
+      "realized_usdt": 9.601384236,
+      "fee_usdt": 0.776403764,
+      "observed_max_drawdown": 0.00411533746060847,
+      "fills": 7,
+      "closed_positions": [
+        {
+          "symbol": "DODOUSDT",
+          "entry_utc": "2026-11-24T06:01:07+00:00",
+          "last_exit_utc": "2026-11-24T20:06:49+00:00",
+          "hold_seconds": 50742,
+          "win_estimate_on_entry": 0.44,
+          "net_expectancy_on_entry": 0.008251285391622926,
+          "uncertainty_on_entry": 0.005879611350753242,
+          "longest_mark_gap": {
+            "start_utc": "2026-11-24T08:04:08+00:00",
+            "end_utc": "2026-11-24T20:06:43+00:00",
+            "seconds": 43355
+          },
+          "exit_reason": "HOLDING_HORIZON",
+          "pnl_usdt": 11.835594566,
+          "fills": [
+            {
+              "utc": "2026-11-24T06:01:07+00:00",
+              "action": "BUY",
+              "price": 0.04064,
+              "qty": 4818.7,
+              "notional": 195.831968,
+              "fee": 0.195831968
+            },
+            {
+              "utc": "2026-11-24T20:06:43+00:00",
+              "action": "SELL",
+              "price": 0.04318,
+              "qty": 4607.8,
+              "notional": 198.964804,
+              "fee": 0.198964804
+            },
+            {
+              "utc": "2026-11-24T20:06:49+00:00",
+              "action": "SELL",
+              "price": 0.04318,
+              "qty": 210.9,
+              "notional": 9.106662,
+              "fee": 0.009106662
+            }
+          ]
+        },
+        {
+          "symbol": "NBISBUSDT",
+          "entry_utc": "2026-11-25T04:00:53+00:00",
+          "last_exit_utc": "2026-11-25T08:00:57+00:00",
+          "hold_seconds": 14404,
+          "win_estimate_on_entry": 0.54,
+          "net_expectancy_on_entry": 0.007927872677945258,
+          "uncertainty_on_entry": 0.005226196575796388,
+          "longest_mark_gap": {
+            "start_utc": "2026-11-25T04:32:17+00:00",
+            "end_utc": "2026-11-25T05:52:30+00:00",
+            "seconds": 4813
+          },
+          "exit_reason": "HOLDING_HORIZON",
+          "pnl_usdt": -2.20374822,
+          "fills": [
+            {
+              "utc": "2026-11-25T04:00:53+00:00",
+              "action": "BUY",
+              "price": 85.02,
+              "qty": 1.114,
+              "notional": 94.71228,
+              "fee": 0.09471228
+            },
+            {
+              "utc": "2026-11-25T08:00:57+00:00",
+              "action": "SELL",
+              "price": 83.21,
+              "qty": 1.114,
+              "notional": 92.69594,
+              "fee": 0.09269594
+            }
+          ]
+        },
+        {
+          "symbol": "DODOUSDT",
+          "entry_utc": "2026-11-25T18:01:07+00:00",
+          "last_exit_utc": "2026-11-25T22:19:28+00:00",
+          "hold_seconds": 15501,
+          "win_estimate_on_entry": 0.48,
+          "net_expectancy_on_entry": 0.0042304400538462185,
+          "uncertainty_on_entry": 0.0038884971168354843,
+          "longest_mark_gap": {
+            "start_utc": "2026-11-25T21:45:11+00:00",
+            "end_utc": "2026-11-25T22:19:28+00:00",
+            "seconds": 2057
+          },
+          "exit_reason": "HOLDING_HORIZON",
+          "pnl_usdt": -0.03046211,
+          "fills": [
+            {
+              "utc": "2026-11-25T18:01:07+00:00",
+              "action": "BUY",
+              "price": 0.04186,
+              "qty": 2209.0,
+              "notional": 92.46874,
+              "fee": 0.09246874
+            },
+            {
+              "utc": "2026-11-25T22:19:28+00:00",
+              "action": "SELL",
+              "price": 0.04193,
+              "qty": 2209.0,
+              "notional": 92.62337,
+              "fee": 0.09262337
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
