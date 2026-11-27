@@ -1,0 +1,57 @@
+name: Publish paper demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/demo.html'
+      - 'docs/paper-replay.js'
+      - 'docs/NET_EXPECTANCY_CHECK.md'
+      - 'docs/ALTCOIN_CHECK.md'
+      - 'docs/PROJECT_GUIDE.md'
+      - 'artifacts/verification/paper-review-2026-11-27.json'
+      - 'scripts/build_pages.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Prepare public report
+        env:
+          PUBLIC_TERMINAL_URL: ${{ vars.PUBLIC_TERMINAL_URL || 'https://kontur-paper-wwezzy.onrender.com/' }}
+        run: >-
+          python3 scripts/build_pages.py "$RUNNER_TEMP/paper-pages"
+          --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA"
+          --terminal-url "$PUBLIC_TERMINAL_URL"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/paper-pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

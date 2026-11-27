@@ -124,6 +124,26 @@
   @media print {
     body { background: white; } .wrap { width: 100%; } nav, .skip { display: none; } .summary, .gap { break-inside: avoid; }
   }
+  .terminal-link { display: inline-block; margin-top: 12px; padding: 8px 14px; border-radius: 6px;
+    background: var(--teal); color: white; font-weight: 650; text-decoration: none; }
+  .terminal-link:hover { text-decoration: underline; }
+  .terminal-start { margin-top: 6px; color: var(--muted); font-size: .82rem; }
+  [hidden] { display: none !important; }
+  .try-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+  .try-links .terminal-link { margin-top: 0; }
+  .replay { margin-top: 22px; padding: clamp(14px, 3vw, 26px); border: 1px solid var(--rule);
+    background: var(--white); border-radius: 12px; scroll-margin-top: 16px; }
+  .replay p { max-width: 75ch; color: var(--muted); margin: 6px 0 14px; }
+  .replay label { display: block; font-weight: 650; }
+  .replay select, .replay button { font: inherit; border: 1px solid var(--rule); border-radius: 6px; padding: 7px 11px; }
+  .replay select { display: block; margin: 4px 0 14px; max-width: 100%; color: var(--ink); background: white; }
+  .replay .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .replay button { background: white; color: var(--teal); cursor: pointer; }
+  .replay .next { background: var(--teal); color: white; border-color: var(--teal); }
+  .replay button:disabled { opacity: .55; cursor: default; }
+  .replay ol { padding-left: 1.4rem; font-size: .88rem; }
+  .replay li { margin: 6px 0; }
+  .replay .replay-state { font-weight: 650; color: var(--ink); margin: 12px 0 0; }
 </style>
 </head>
 <body>
@@ -138,11 +158,23 @@
       <p class="dek">Два виртуальных счёта торгуют по публичным котировкам. Сканер сравнивает спотовые пары по ожидаемой доходности с учётом издержек.</p>
       <p class="asof">Снимок на <time datetime="2026-11-26T19:23:41Z">26 ноября 2026, 19:23:41 UTC</time><br>
         В Казахстане — <time datetime="2026-11-27T00:23:41+05:00">27 ноября, 00:23:41</time></p>
+      <!-- pages-terminal -->
     </div>
     <aside class="gap" aria-labelledby="gap-title"><p class="eyebrow">Исполнение · DODO/USDT</p>
       <h2 id="gap-title">14 ч 05 м 42 с при горизонте 4 ч</h2>
       <p>24 ноября между двумя оценками позиции прошло <strong>12 ч 02 м 35 с</strong>. По журналу нельзя восстановить цену возможного выхода внутри этого интервала.</p>
     </aside>
+  </section>
+  <section class="replay" id="trainer" tabindex="-1" aria-labelledby="trainer-title" hidden>
+    <h2 id="trainer-title">Тренажёр бумажной сделки</h2>
+    <p>Выберите позицию и пройдите её исполнения по журналу. Цены и комиссии зафиксированы в ноябре 2026 года. Ваши действия воспроизводят историю в этой вкладке. Биржевые заявки не отправляются.</p>
+    <label for="episode">Позиция из журнала</label><select id="episode"></select>
+    <div class="actions">
+      <button id="replay-next" class="next" type="button">Выполнить бумажную покупку</button>
+      <button id="replay-reset" type="button">Начать заново</button>
+    </div>
+    <p class="replay-state" id="replay-status" role="status" aria-live="polite"></p>
+    <ol id="replay-fills" aria-label="Выполненные шаги"></ol>
   </section>
   <div class="summary">
     <section aria-labelledby="account-title"><h2 id="account-title">Бумажные счета</h2>
