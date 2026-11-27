@@ -1,6 +1,12 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+const publicPaper = Boolean(document.querySelector('meta[name="deployment-mode"][content="public-paper"]'));
 const names = {overview:"Обзор портфеля", market:"Анализ рынка", risk:"Риск-центр", trades:"Исполнения", research:"Лаборатория", logs:"Журнал системы", real:"Биржевой счёт"};
+if(publicPaper){
+  delete names.real;
+  delete names.logs;
+  document.querySelectorAll(".local-only").forEach(element=>element.remove());
+}
 let page = "overview", selected = "BTCUSDT", snapshot = null, research = null, token = "", fetchId = 0;
 let researchInterval = "1h";
 let researchSymbol = "BTCUSDT", statement = null, realFeedback = "", importing = false, syncing = false, realLoading = false;
@@ -256,8 +262,12 @@ function render(){
     row("Прибыльных / исторических аналогов",(s.wins??"—")+" / "+(s.sample_size??"—"))+row("Режим рынка",s.regime)+row("Версия модели",s.model_version))+
     panel("Индикаторы",Object.entries(s.indicators||{}).filter(([,v])=>numeric(v)).map(([k,v])=>row(k,num(v,4))).join("")||msg("Ожидание расчёта признаков."))+'</div>';
   }else if(page==="risk"){
+    const portfolioInfo=row("Выбранный портфель",$("account").selectedOptions[0].text)+
+      (publicPaper?"":row("Допуск к реальному исполнению","См. раздел «Биржевой счёт»"))+
+      row("Активные стратегии",snapshot.active_strategies.join(", ")||"Нет");
+    const controls=publicPaper?"":'<div class="actions"><button class="danger" id="kill">'+(p.kill_switch?"Снять остановку":"Остановить торговлю")+'</button><button id="auth">Токен оператора</button></div>';
     html='<div class="metrics">'+card("Текущая просадка",pct(p.drawdown))+card("Экспозиция",pct(p.exposure))+card("Дневной лимит использован",pct(p.daily_risk_consumption))+card("Kill switch",p.kill_switch?"Включён":"Выключен")+'</div>'+
-    panel("Управление портфелем",row("Выбранный портфель",$("account").selectedOptions[0].text)+row("Допуск к реальному исполнению","См. раздел «Биржевой счёт»")+row("Активные стратегии",snapshot.active_strategies.join(", ")||"Нет")+'<div class="actions"><button class="danger" id="kill">'+(p.kill_switch?"Снять остановку":"Остановить торговлю")+'</button><button id="auth">Токен оператора</button></div>')+
+    panel(publicPaper?"Параметры портфеля":"Управление портфелем",portfolioInfo+controls)+
     panel("Решения риск-модуля",table(["Время UTC","Актив","Статус","Причина"],list.filter(x=>["REJECTED","BLOCKED"].includes(x.status)).map(x=>[time(x.timestamp),x.symbol,x.status,reasonText(x.reason)]),"Отклонённых заявок в последних решениях нет."));
   }else if(page==="trades"){
     html=panel("Виртуальные исполнения",table(["Время UTC","Актив","Сторона","Чистая EV входа","Погрешность","Шанс при входе","Количество","Цена, USDT","Комиссия","Проскальзывание","PnL","Основание"],fills.map(x=>[time(x.timestamp),x.symbol,x.action,pct(x.expected_net_return),pct(x.uncertainty),pct(x.profit_probability),num(x.qty,7),price(x.price),cash(x.fee),cash(x.slippage_cost),cash(x.realized_pnl),reasonText(x.reason)]),"Исполнений в этом портфеле пока нет."))+
@@ -276,7 +286,7 @@ function render(){
       html=panel("Рабочая стратегия · исторические сделки",table(
         ["Рынки","Дней","Старт, USDT","Закрытия","Итог, USDT","Чистый результат","Макс. просадка"],
         research.expectancy_trials.map(t=>[t.assets,t.days,num(t.capital,0),t.closed,num(t.ending,4),pct(t.net_return),pct(t.max_drawdown)]),
-        "Нет завершённых прогонов.")+'<p class="hint">Часовые свечи, один общий портфель и моделируемые издержки. Данные о личном счёте находятся в разделе «Биржевой счёт».</p>')+html;
+        "Нет завершённых прогонов.")+'<p class="hint">Часовые свечи, один общий портфель и моделируемые издержки.'+(publicPaper?"":" Данные о личном счёте находятся в разделе «Биржевой счёт».")+'</p>')+html;
     }
   }else{
     html=panel("Фоновые процессы",table(["Процесс","Последняя проверка UTC","Статус"],(snapshot.jobs||[]).map(x=>[x.name,time(x.ts),x.state]),"Ожидание первого цикла."))+
@@ -286,14 +296,15 @@ function render(){
   replaceView(html,scope);redrawCharts();
 }
 function note(v){$("notice").textContent=v;$("notice").className=v?"message warn":"";}
-function access(){if(!$("access").open){$("token").value="";$("access").returnValue="";$("access").showModal();}}
-const operatorHeaders = () => token?{Authorization:"Bearer "+token}:{};
+function access(){if(!publicPaper&&!$("access").open){$("token").value="";$("access").returnValue="";$("access").showModal();}}
+const operatorHeaders = () => !publicPaper&&token?{Authorization:"Bearer "+token}:{};
 async function readResponse(res){
   const data=await res.json();
   if(!res.ok)throw Error(String(data.error||"Терминал отклонил запрос."));
   return data;
 }
 async function realAction(path,payload){
+  if(publicPaper)throw Error("Публичный терминал доступен только для просмотра.");
   const res=await fetch("/api/real-account/"+path,{method:"POST",headers:{"Content-Type":"application/json",...operatorHeaders()},body:JSON.stringify(payload)});
   if(res.status===401){
     token="";statement=null;realFeedback="Токен отклонён. Введите токен оператора.";
@@ -305,8 +316,8 @@ async function realAction(path,payload){
 async function refresh(){
   const id=++fetchId;
   const account=$("account").value;
-  const opts={headers:operatorHeaders(),cache:"no-store"};
-  if(page==="real"){
+  const opts={headers:operatorHeaders(),cache:"no-store",credentials:publicPaper?"omit":"same-origin"};
+  if(!publicPaper&&page==="real"){
     if(!token){statement=null;render();return;}
     realLoading=true;
     try{
@@ -327,7 +338,7 @@ async function refresh(){
   try{
     const res=await fetch("/api/status/"+account,opts);
     if(id!==fetchId)return;
-    if(res.status===401){note("Для доступа укажите токен оператора.");access();return;}
+    if(!publicPaper&&res.status===401){note("Для доступа укажите токен оператора.");access();return;}
     if(!res.ok)throw Error();
     const data=await res.json();
     if(id!==fetchId)return;
@@ -345,6 +356,7 @@ async function refresh(){
 }
 function navigate(){
   const key=location.hash.slice(1),next=Object.hasOwn(names,key)?key:"overview";
+  if(publicPaper&&key&&key!==next)history.replaceState(null,"","#overview");
   if(page==="real"&&page!==next){statement=null;realFeedback="";}
   page=next;note("");
   document.querySelectorAll("nav button").forEach(b=>{
@@ -363,9 +375,10 @@ document.addEventListener("click",async e=>{
   }
   if(b.dataset.researchSymbol){researchSymbol=b.dataset.researchSymbol;render();}
   if(b.dataset.period){researchInterval=b.dataset.period;research=null;render();refresh();}
-  if(b.id==="auth")access();
   if(b.id==="skip-nav")$("title").focus();
   if(b.id==="retry-public")refresh();
+  if(publicPaper)return;
+  if(b.id==="auth")access();
   if(b.id==="lock-account"){
     fetchId++;token="";statement=null;realLoading=false;realFeedback="";
     render();$("auth")?.focus();
@@ -388,13 +401,13 @@ document.addEventListener("click",async e=>{
     try{const r=await fetch("/api/kill",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({account,enabled})});if(r.status===401){note("Токен отклонён.");access();}else if(r.ok)await refresh();else note("Команда отклонена.");}catch{note("Не удалось передать команду.");}
   }
 });
-$("access").addEventListener("close",()=>{
+$("access")?.addEventListener("close",()=>{
   if($("access").returnValue==="save"){token=$("token").value.trim();statement=null;realFeedback="";refresh();}
   $("token").value="";
 });
-$("statement").addEventListener("cancel",event=>{if(importing)event.preventDefault();});
-$("statement").addEventListener("close",()=>{$("statement-form").reset();});
-$("statement-form").addEventListener("submit",async event=>{
+$("statement")?.addEventListener("cancel",event=>{if(importing)event.preventDefault();});
+$("statement")?.addEventListener("close",()=>{$("statement-form").reset();});
+$("statement-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
   const file=$("statement-file").files[0], feedback=$("import-feedback");
   if(!file||importing)return;

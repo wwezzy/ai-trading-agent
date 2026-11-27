@@ -7,18 +7,19 @@
 <button data-page="market"><span aria-hidden="true">⌁</span> Анализ рынка</button>
 <button data-page="risk"><span aria-hidden="true">◇</span> Риск-центр</button>
 <button data-page="trades"><span aria-hidden="true">⇄</span> Исполнения</button>
-<button data-page="real"><span aria-hidden="true">▤</span> Биржевой счёт</button>
+<button class="local-only" data-page="real"><span aria-hidden="true">▤</span> Биржевой счёт</button>
 <button data-page="research"><span aria-hidden="true">⊞</span> Лаборатория</button>
-<button data-page="logs"><span aria-hidden="true">≡</span> Журнал</button></nav>
-<div class="side-foot"><span class="lamp"></span> Локальный терминал</div></aside>
+<button class="local-only" data-page="logs"><span aria-hidden="true">≡</span> Журнал</button></nav>
+<div class="side-foot"><span class="lamp"></span> <span class="local-only">Локальный терминал</span><span class="public-only">Публичный терминал</span></div></aside>
 <main><header><div class="mode-context"><span class="mode" id="mode">PAPER</span><span class="context" id="context">Виртуальная торговля</span></div>
 <label class="account"><span>Портфель</span><select id="account"><option value="primary">Основной · 20 USDT</option><option value="scale">Масштаб · 1 000 USDT</option></select></label></header>
-<div class="content"><div class="title-row"><h1 id="title" tabindex="-1">Обзор портфеля</h1><span class="status" id="status">Подключение…</span></div>
+<div class="content"><div class="public-only deployment-note"><strong lang="en">PUBLIC PAPER</strong><p>Публичный терминал торгует виртуальными средствами. Бесплатный сервер Render засыпает при простое. Во время сна наблюдения прерываются, а после перезапуска история может начаться заново. <a href="https://wwezzy.github.io/ai-trading-agent/">Архив бумажных сделок ↗</a></p></div>
+<div class="title-row"><h1 id="title" tabindex="-1">Обзор портфеля</h1><span class="status" id="status">Подключение…</span></div>
 <div id="notice" role="status" aria-live="polite"></div><div id="view"></div></div>
 <footer>Контур <span>·</span> <b id="footer-mode">Виртуальное исполнение</b> <span>·</span> Время UTC</footer></main>
-<dialog id="access" aria-labelledby="access-title"><form method="dialog"><h2 id="access-title">Доступ оператора</h2><p>Команда <code>python -m backend.app token</code> выводит токен локального терминала.</p>
+<dialog class="local-only" id="access" aria-labelledby="access-title"><form method="dialog"><h2 id="access-title">Доступ оператора</h2><p>Команда <code>python -m backend.app token</code> выводит токен локального терминала.</p>
 <label>Токен <input type="password" autocomplete="off" id="token"></label><div class="actions"><button type="submit" value="save" class="accent">Применить</button><button type="submit" value="cancel">Отмена</button></div></form></dialog>
-<dialog id="statement" aria-labelledby="statement-title"><form id="statement-form"><h2 id="statement-title">Импорт выписки</h2>
+<dialog class="local-only" id="statement" aria-labelledby="statement-title"><form id="statement-form"><h2 id="statement-title">Импорт выписки</h2>
 <p>Binance Kazakhstan</p>
 <label for="statement-file">CSV-файл · UTF-8 · до 480 КиБ</label><input id="statement-file" type="file" accept=".csv,text/csv" required>
 <details><summary>Поддерживаемые форматы</summary><p>Для просмотра операций выберите CSV из истории транзакций Binance с заголовком <code>User_ID,UTC_Time,Account,Operation,Coin,Change,Remark</code>.</p><p>Для расчёта результата нужен CSV с заголовком <code>timestamp,kind,amount_usdt,reference</code>. Время UTC в формате ISO, сумма в USDT, уникальный идентификатор строки. Начальный и конечный баланс задают строки <code>OPENING_EQUITY</code> и <code>CLOSING_EQUITY</code>. Для ввода и вывода используйте <code>DEPOSIT</code> и <code>WITHDRAWAL</code> с положительной суммой.</p></details>

@@ -251,7 +251,7 @@ class Engine:
         scan = self.store.scan()
         return scan if scan.get("model") == EDGE_MODEL_VERSION and scan.get("strategy") == EDGE_STRATEGY else {}
 
-    def view(self, account):
+    def paper_view(self, account):
         now = int(self.clock())
         scan = self._current_scan() if self.scanner else {}
         observations = self.store.observations(scan.get("display", []) if self.scanner else None)
@@ -276,10 +276,15 @@ class Engine:
             "scanner": scan,
             "portfolio": self.brokers[account].snapshot(now=now),
             "markets": observations,
-            "jobs": self.store.jobs(),
-            "events": self.store.events(),
             "active_strategies": [EDGE_STRATEGY]
             if self.scanner
             else [item[1] for item in self.artifacts.values() if now <= item[3]],
+        }
+
+    def view(self, account):
+        return {
+            **self.paper_view(account),
+            "jobs": self.store.jobs(),
+            "events": self.store.events(),
             "live_status": "SEPARATE_LIVE_EXECUTOR" if self.scanner else "NOT_READY_FOR_LIVE_TRADING",
         }
