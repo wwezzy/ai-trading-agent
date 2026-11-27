@@ -388,6 +388,6 @@ class LiveWorkerTests(TestCase):
             self.assertEqual(live.main(args, adapter_factory=factory), 2)
             factory.assert_not_called()
             self.assertEqual(live.main([*args, "--start-on-signal"], adapter_factory=factory), 0)
-            factory.assert_called_once_with(state)
+            factory.assert_called_once_with(state.resolve())
             self.assertEqual(run.call_args.args[0].entry_policy, live.OWNER_SIGNAL)
         self.assertEqual(live.read_auto_session(state)["daily_ceiling_usdt"], "3.92")
