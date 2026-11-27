@@ -29,6 +29,9 @@ class SyntheticExchange:
     def spot_listings(self):
         return self.specs
 
+    def rules(self, symbol):
+        return self.specs[symbol].rules
+
     def last(self, symbol):
         return 1.1 if symbol == "EURUSDT" else 100.0
 
@@ -75,7 +78,9 @@ class ScannerIntegration(unittest.TestCase):
         self.engine = Engine(self.root, market=self.feed, clock=lambda: self.feed.now)
         self.engine.brokers["primary"].set_kill(True, now=self.feed.now)
         self.feed.now += 2
-        self.engine.scanner.protect_positions()
+        with patch.object(self.feed, "spot_listings", side_effect=TimeoutError("catalog offline")) as catalog:
+            self.engine.scanner.protect_positions()
+            catalog.assert_not_called()
         self.assertIsNone(self.engine.brokers["primary"].position(None))
         self.assertIsNotNone(self.engine.brokers["scale"].position(None))
 
@@ -89,6 +94,19 @@ class ScannerIntegration(unittest.TestCase):
             self.assertIsNotNone(p, broker.snapshot()["decisions"])
             self.assertEqual(p["bridge_symbol"], "EURUSDT")
             self.assertTrue(p["requires_route"])
+        restarted = Engine(self.root, market=self.feed, clock=lambda: self.feed.now)
+        primary = restarted.brokers["primary"]
+        primary.set_kill(True, now=self.feed.now)
+        self.feed.now += 2
+        with patch.object(self.feed, "spot_listings", side_effect=TimeoutError("catalog offline")):
+            with patch.object(self.feed, "rules", side_effect=TimeoutError("pair offline")):
+                restarted.scanner.protect_positions()
+            self.assertEqual(primary.position(None)["symbol"], "BTCEUR")
+            with patch.object(self.feed, "rules", wraps=self.feed.rules) as rules:
+                restarted.scanner.protect_positions()
+                self.assertEqual([call.args[0] for call in rules.call_args_list], ["BTCEUR", "EURUSDT"])
+        self.assertIsNone(primary.position(None))
+        self.assertIsNotNone(restarted.brokers["scale"].position(None))
 
     def test_fair_deep_scan_and_no_fills_after_window(self):
         self.engine.scanner.batch = 1
@@ -101,9 +119,28 @@ class ScannerIntegration(unittest.TestCase):
         self.assertEqual(self.engine.view("primary")["portfolio"]["fill_count"], 0)
 
     def test_catalog_failure_blocks_entries(self):
+        self.assertEqual(self.engine.view("primary")["status"], "WAITING_FOR_DATA")
+        self.engine.store.set_scan({"model": "old-model", "strategy": "old-strategy", "ranking": ["obsolete"]})
         with patch.object(self.feed, "spot_listings", side_effect=TimeoutError("fixture")):
             self.assertEqual(self.engine.cycle()[0]["state"], "DEGRADED")
-        self.assertEqual(self.engine.view("primary")["portfolio"]["fill_count"], 0)
+        failed = self.engine.view("primary")
+        self.assertEqual(failed["portfolio"]["fill_count"], 0)
+        self.assertEqual(failed["status"], "DEGRADED")
+        self.assertEqual(failed["scanner"]["error"], "TimeoutError")
+        self.assertEqual(failed["scanner"]["attempted_at"], self.feed.now)
+        self.assertNotIn("ts", failed["scanner"])
+        self.assertNotIn("ranking", failed["scanner"])
+        self.engine.cycle()
+        recovered = self.engine.view("primary")
+        self.assertEqual(recovered["status"], "ONLINE")
+        self.assertNotIn("error", recovered["scanner"])
+        self.feed.now += 1
+        with patch.object(self.feed, "books", side_effect=TimeoutError("fixture")):
+            self.engine.cycle()
+        stale = self.engine.view("primary")
+        self.assertEqual(stale["status"], "DEGRADED")
+        self.assertEqual(stale["scanner"]["ts"], recovered["scanner"]["ts"])
+        self.assertEqual(stale["scanner"]["attempted_at"], self.feed.now)
 
     def test_closed_stream_rolls_entire_universe_and_ranks_before_entry(self):
         from unittest.mock import Mock

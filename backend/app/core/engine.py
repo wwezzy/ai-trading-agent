@@ -195,8 +195,14 @@ class Engine:
                 results = self.scanner.cycle()
             except Exception as exc:
                 now = int(self.clock())
-                state = self.store.scan()
-                state.update(state="DEGRADED", attempted_at=now, error=type(exc).__name__)
+                state = self._current_scan()
+                state.update(
+                    state="DEGRADED",
+                    attempted_at=now,
+                    error=type(exc).__name__,
+                    model=EDGE_MODEL_VERSION,
+                    strategy=EDGE_STRATEGY,
+                )
                 self.store.set_scan(state)
                 for broker in self.brokers.values():
                     broker.record_failure(type(exc).__name__, now=now)
@@ -241,11 +247,13 @@ class Engine:
             except Exception as exc:
                 log.warning("Position protection waiting: %s", type(exc).__name__)
 
+    def _current_scan(self):
+        scan = self.store.scan()
+        return scan if scan.get("model") == EDGE_MODEL_VERSION and scan.get("strategy") == EDGE_STRATEGY else {}
+
     def view(self, account):
         now = int(self.clock())
-        scan = self.store.scan() if self.scanner else {}
-        if self.scanner and (scan.get("model") != EDGE_MODEL_VERSION or scan.get("strategy") != EDGE_STRATEGY):
-            scan = {}
+        scan = self._current_scan() if self.scanner else {}
         observations = self.store.observations(scan.get("display", []) if self.scanner else None)
         healthy = len(observations) == len(SYMBOLS) and all(
             item.get("state") == "OK" and 0 <= now - item.get("ts", 0) <= 180 for item in observations.values()

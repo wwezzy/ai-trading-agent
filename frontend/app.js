@@ -4,12 +4,17 @@ const names = {overview:"Обзор портфеля", market:"Анализ ры
 let page = "overview", selected = "BTCUSDT", snapshot = null, research = null, token = "", fetchId = 0;
 let researchInterval = "1h";
 let researchSymbol = "BTCUSDT", statement = null, realFeedback = "", importing = false, syncing = false, realLoading = false;
+let publicFailed = false, viewScope = "";
 const esc = (v) => String(v ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const numeric = (v) => typeof v === "number" && Number.isFinite(v);
 const num = (v, n=2) => numeric(v) ? v.toLocaleString("ru-RU",{minimumFractionDigits:n,maximumFractionDigits:n}) : "—";
 const pct = (v) => numeric(v) ? num(100*v) + " %" : "—";
 const time = (v) => numeric(v) ? new Date(v*1000).toISOString().slice(0,19).replace("T"," ") : "—";
-const cash = (v) => numeric(v) ? num(v) + " USDT" : "—";
+const cash = (v) => {
+  if(!numeric(v))return "—";
+  const digits=v!==0&&Math.abs(v)<.01?Math.min(10,Math.ceil(-Math.log10(Math.abs(v)))+1):2;
+  return num(v,digits)+" USDT";
+};
 const price = (v) => num(v, Math.abs(v)<.0001?10:Math.abs(v)<.01?7:Math.abs(v)<1?5:2);
 const row = (name,v) => '<div class="row"><span>'+esc(name)+'</span><span>'+esc(v)+'</span></div>';
 const msg = (s) => '<div class="empty">'+esc(s)+'</div>';
@@ -17,6 +22,8 @@ const panel = (title,body,extra="") => '<section class="panel"><div class="panel
 const card = (name,v) => '<div class="metric"><div class="label">'+esc(name)+'</div><strong>'+esc(v)+'</strong></div>';
 const table = (headers,rows,empty) => rows?.length ? '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td class="'+(i===r.length-1?"wrap":"")+'">'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>' : msg(empty);
 const ctxMarket = () => snapshot.markets[selected] || {};
+const actionText = (v) => ({BUY:"Покупка",SELL:"Продажа",NO_TRADE:"Пропуск",HOLD:"Удержание"})[v]||v;
+const decisionStatus = (v) => ({OBSERVED:"Наблюдение",BLOCKED:"Заблокировано",REJECTED:"Отклонено",FILLED:"Исполнено",PARTIAL:"Исполнено частично"})[v]||v;
 const reasonText = (v) => ({
   "independent research evidence insufficient":"На независимой выборке торговое преимущество не подтверждено.",
   "insufficient closed history":"Недостаточно закрытых свечей для прогноза.",
@@ -34,6 +41,13 @@ const reasonText = (v) => ({
   "next-open entry window passed":"Окно входа после открытия новой свечи завершилось.",
   "PROFIT_PROBABILITY_THRESHOLD":"Вероятность чистой прибыли не выше порога риска.",
   "INVALID_PROFIT_PROBABILITY":"Отсутствует допустимая оценка вероятности чистой прибыли.",
+  "MINIMUM_ORDER":"Объём заявки меньше биржевого минимума.",
+  "MAX_POSITIONS":"Достигнут лимит одновременно открытых позиций.",
+  "KILL_SWITCH":"Оператор остановил торговлю для этого портфеля.",
+  "LOSS_STREAK_COOLDOWN":"Действует пауза после серии убытков.",
+  "HIGHER_RANKED_POSITION_OPENED":"Портфель открыл позицию по паре с более высокой оценкой.",
+  "AWAITING_MARKET_RANKING":"Сканер сравнивает подходящие пары перед выбором позиции.",
+  "HOLDING_HORIZON":"Достигнут плановый срок удержания позиции.",
   "entry, regime, distribution or net-edge requirement not met":"Данные рынка или чистое ожидание не прошли условия входа."
 }[v] || v);
 function tabSelector() {
@@ -46,7 +60,12 @@ function tabSelector() {
   }).join("")+'</select></label>';
 }
 function chartBox(id, data, empty) {
-  return '<div class="chartbox"><canvas id="'+id+'" role="img" aria-label="'+esc(empty)+'"></canvas>'+(data?.length>1?"":msg(empty))+'</div>';
+  if(!data||data.length<2)return '<div class="chartbox chart-empty">'+msg(empty)+'</div>';
+  const first=data[0],last=data.at(-1);
+  const description=id==="prices"
+    ? "Часовые свечи "+selected+" в USDT. Первое закрытие "+price(first.close)+", последнее "+price(last.close)+"."
+    : "Стоимость портфеля. Начало "+cash(first.equity)+", конец "+cash(last.equity)+".";
+  return '<div class="chartbox"><canvas id="'+id+'" role="img" aria-label="'+esc(description)+'"></canvas></div>';
 }
 function chart(canvas, data, candles=false) {
   if (!canvas || !data || data.length<2) return;
@@ -57,12 +76,13 @@ function chart(canvas, data, candles=false) {
   const vals=candles?data.flatMap(d=>[d.low,d.high]):data.map(d=>d.equity);
   if (!vals.every(numeric)) return;
   let lo=Math.min(...vals),hi=Math.max(...vals);
-  const flat=hi===lo;
+  const flat=hi===lo, flatValue=hi;
   const pad=flat ? Math.max(Number.EPSILON,Math.abs(hi)*.0001) : (hi-lo)*.08; lo-=pad;hi+=pad;
   const right=candles?83:70,left=4,top=9,bottom=21,plot=w-left-right,ht=h-top-bottom;
   const y=(v)=>top+(hi-v)/(hi-lo)*ht, x=(i)=>left+(candles?(i+.5)/data.length:i/(data.length-1))*plot;
   c.font="10px Consolas, monospace"; c.lineWidth=1;
-  for(let i=0;i<4;i++){const val=lo+(hi-lo)*i/3,yp=y(val);c.strokeStyle="#253239";c.beginPath();c.moveTo(left,yp);c.lineTo(w-right+2,yp);c.stroke();c.fillStyle="#94a5ac";c.fillText(candles?price(val):num(val),w-right+7,yp+3);}
+  const ticks=flat?[flatValue]:Array.from({length:4},(_,i)=>lo+(hi-lo)*i/3);
+  for(const val of ticks){const yp=y(val);c.strokeStyle="#253239";c.beginPath();c.moveTo(left,yp);c.lineTo(w-right+2,yp);c.stroke();c.fillStyle="#94a5ac";c.fillText(candles?price(val):num(val),w-right+7,yp+3);}
   if(candles){const cw=Math.max(1,plot/data.length*.65);data.forEach((d,i)=>{const col=d.close>=d.open?"#84e8c8":"#e89885";c.strokeStyle=col;c.fillStyle=col;c.beginPath();c.moveTo(x(i),y(d.low));c.lineTo(x(i),y(d.high));c.stroke();c.fillRect(x(i)-cw/2,Math.min(y(d.open),y(d.close)),cw,Math.max(1,Math.abs(y(d.close)-y(d.open))));});}
   else{c.beginPath();data.forEach((d,i)=>{if(i)c.lineTo(x(i),y(d.equity));else c.moveTo(x(i),y(d.equity));});c.strokeStyle="#84e8c8";c.lineWidth=2;c.stroke();}
   c.fillStyle="#94a5ac";const start=time(data[0].ts??data[0].timestamp),end=time(data.at(-1).ts??data.at(-1).timestamp);
@@ -84,17 +104,20 @@ function scannerPanel(full=false){
     ["Доходность выше погрешности",scan.positive_edge]
   ].map(([label,n])=>'<div><b>'+esc(n??"—")+'</b><span>'+esc(label)+'</span></div>').join("")+'</div>';
   const ranking=(scan.ranking||[]).slice(0,full?20:3);
-  const records=ranking.map(item=>[item.base+"/"+item.quote_asset,
-    numeric(item.net_edge)?pct(item.expected_net_return):"—",numeric(item.net_edge)?pct(item.uncertainty):"—",
-    pct(item.net_edge),pct(item.profit_probability),(item.wins??"—")+" / "+(item.sample_size??"—"),time(item.evaluated_at)]);
-  let details=table(["Пара","Чистая доходность EV","Погрешность","EV за вычетом погрешности","Шанс прибыли","Прибыльных / аналогов","Оценка UTC"],records,"Ожидание оценок текущего часа.");
+  const headers=full?["Пара","Чистая доходность EV","Погрешность","EV за вычетом погрешности","Шанс прибыли","Прибыльных / аналогов","Оценка UTC"]:["Пара","Чистая EV","EV за вычетом погрешности"];
+  const records=ranking.map(item=>{
+    const pair=item.base+"/"+item.quote_asset, expected=numeric(item.net_edge)?pct(item.expected_net_return):"—";
+    return full?[pair,expected,numeric(item.net_edge)?pct(item.uncertainty):"—",pct(item.net_edge),pct(item.profit_probability),(item.wins??"—")+" / "+(item.sample_size??"—"),time(item.evaluated_at)]:[pair,expected,pct(item.net_edge)];
+  });
+  let details=table(headers,records,"Ожидание оценок текущего часа.");
   if(full){
     const reasons=Object.entries(scan.excluded||{}).sort((a,b)=>b[1]-a[1]);
     if(reasons.length)details+='<details><summary>Исключения первичного отбора</summary>'+reasons.map(([k,n])=>row(k,n)).join("")+'</details>';
     if((scan.currencies||[]).length)details+=row("Валюты котировки",scan.currencies.join(", "));
   }
   return panel("Сканер спотового рынка",stats+details+
-    '<p class="hint">Покупка допустима, когда ожидаемая доходность после затрат превышает погрешность. Обновлено '+esc(time(scan.ts))+' UTC.</p>');
+    '<p class="hint">Покупка допустима, когда ожидаемая доходность после затрат превышает погрешность. Обновлено '+esc(time(scan.ts))+' UTC.</p>',
+    full?"":'<a class="text-link" href="#market">Все оценки →</a>');
 }
 function venueLinks(){
   return panel("Binance Kazakhstan",
@@ -156,7 +179,7 @@ function realAccountPage(){
   if(!token)return panel("Доступ к данным счёта",'<p class="hint">'+esc(realFeedback||"Для просмотра остатков и импорта выписки введите локальный токен оператора.")+'</p>'+
     '<div class="actions"><button class="accent" id="auth">Ввести токен</button></div>')+venueLinks();
   if(!statement)return panel("Данные счёта",msg(realFeedback||(realLoading?"Запрашиваем сводку…":"Ожидание ответа терминала."))+
-    '<div class="actions"><button id="real-reload">Обновить</button><button id="auth">Токен оператора</button></div>')+venueLinks();
+    '<div class="actions"><button id="real-reload">Обновить</button><button id="lock-account">Закрыть доступ</button></div>')+venueLinks();
   const d=statement, imported=d.status==="STATEMENT_IMPORTED";
   const cards='<div class="metrics">'+card("Капитал по выписке",cash(d.equity_usdt))+card("Пополнения",cash(d.deposits_usdt))+
     card("Выводы",cash(d.withdrawals_usdt))+card("PnL периода",cash(d.pnl_usdt))+'</div>';
@@ -165,32 +188,67 @@ function realAccountPage(){
     row("Денежные потоки",d.flows_complete?"Полнота подтверждена":"Полнота не подтверждена, PnL недоступен"):
     msg("Выписка пока не импортирована. Для оценки капитала и результата загрузите данные выбранного счёта.");
   return (realFeedback?'<p class="message" role="status">'+esc(realFeedback)+'</p>':"")+cards+
-    '<div class="grid2">'+panel("Последняя выписка",details+'<div class="actions"><button class="accent" id="open-import">Импортировать CSV</button></div>')+
+    '<div class="grid2">'+panel("Последняя выписка",details+'<div class="actions"><button class="accent" id="open-import">Импортировать CSV</button><button id="lock-account">Закрыть доступ</button></div>')+
     exchangeBalance(d.binance_readonly)+'</div>'+liveExecutionPanel(d.live_execution)+transactionPanel(d.transaction_history)+venueLinks()+readinessPanel(d.readiness||snapshot?.readiness);
+}
+function replaceView(html, scope){
+  const view=$("view"), same=scope===viewScope;
+  const expanded=same?new Set(Array.from(view.querySelectorAll("details[open] > summary"),s=>s.textContent)):new Set();
+  const controls="button,select,a,summary,.scroll";
+  const active=document.activeElement;
+  const identity=el=>el.tagName+"|"+(el.id||el.getAttribute("href")||el.getAttribute("data-period")||el.getAttribute("data-research-symbol")||el.getAttribute("aria-label")||el.textContent);
+  const focused=same&&view.contains(active)?identity(active):null;
+  const offsets=same?Array.from(view.querySelectorAll(".scroll"),el=>el.scrollLeft):[];
+  viewScope=scope;
+  view.innerHTML=html;
+  for(const summary of view.querySelectorAll("details > summary"))summary.parentElement.open=expanded.has(summary.textContent);
+  view.querySelectorAll(".scroll").forEach((el,i)=>{
+    el.scrollLeft=offsets[i]||0;
+    el.setAttribute("role","region");
+    el.setAttribute("aria-label",el.closest(".panel")?.querySelector("h2")?.textContent||"Таблица");
+    if(el.scrollWidth>el.clientWidth)el.tabIndex=0;
+  });
+  if(focused)Array.from(view.querySelectorAll(controls)).find(el=>identity(el)===focused)?.focus({preventScroll:true});
+}
+function redrawCharts(){
+  if(!snapshot||page==="real")return;
+  chart($("prices"),ctxMarket().bars,true);
+  chart($("equity"),snapshot.portfolio.equity_history);
 }
 function render(){
   const isReal=page==="real";
+  const scope=page+"|"+(isReal?(token?"private":"locked"):$("account").value);
   $("title").textContent=names[page];
   $("mode").textContent=isReal?"СЧЁТ":page==="research"?"BACKTEST":"PAPER";
-  $("context").textContent=isReal?"Binance Kazakhstan":"Спот · USDT";
+  $("context").textContent=isReal?"Binance Kazakhstan":page==="research"?"Исторические данные":"Виртуальная торговля";
   $("account").closest("label").hidden=isReal||page==="research";
   $("footer-mode").textContent=isReal?"Просмотр счёта":page==="research"?"Историческое исследование":"Виртуальное исполнение";
   if(isReal){
     $("status").textContent=statement?.status==="STATEMENT_IMPORTED"?"Выписка импортирована":"Только чтение";
-    $("status").className="status";$("view").innerHTML=realAccountPage();return;
+    $("status").className="status";replaceView(realAccountPage(),scope);return;
   }
-  if(!snapshot)return;
+  if(!snapshot||snapshot.account!==$("account").value){
+    $("status").className="status"+(publicFailed?" warn":"");
+    $("status").textContent=publicFailed?"Нет соединения":"Подключение…";
+    const body=publicFailed?'<button id="retry-public">Повторить запрос</button>':msg("Загружаем данные выбранного портфеля…");
+    replaceView(panel($("account").selectedOptions[0].textContent,body),scope);return;
+  }
   if(!(selected in snapshot.markets))selected=Object.keys(snapshot.markets)[0]||"BTCUSDT";
   const p=snapshot.portfolio,m=ctxMarket(),s=m.signals?.[snapshot.account]||{},q=s.forecast||{};
   const positions=p.positions||[],fills=p.trades||[],list=p.decisions||[];
   $("status").textContent=({ONLINE:"●  Котировки поступают",WAITING_FOR_DATA:"○  Ожидание данных",DEGRADED:"●  Данные устарели / сбой"})[snapshot.status]||snapshot.status;
   $("status").className="status "+(snapshot.status==="ONLINE"?"good":"warn");
-  const posTable=table(["Актив","Количество","Вход","Оценка PnL"],positions.map(x=>[x.symbol,num(x.qty,6),num(x.entry_price),cash(x.unrealized_pnl)]),"Открытых позиций нет.");
+  if(page==="research"){$("status").textContent="Историческая выборка";$("status").className="status";}
+  if(publicFailed){$("status").textContent="Нет соединения";$("status").className="status warn";}
+  const posTable=table(["Актив","Количество","Вход, USDT","Оценка PnL"],positions.map(x=>[x.symbol,num(x.qty,6),price(x.entry_price),cash(x.unrealized_pnl)]),"Открытых позиций нет.");
   let html="";
   if(page==="overview"){
     html='<section class="panel hero"><div><div class="label">Стоимость портфеля</div><div class="balance">'+esc(num(p.equity))+'<span class="unit">USDT</span></div><div class="hint">Свободно '+esc(cash(p.cash))+'</div></div>'+chartBox("equity",p.equity_history,"Для графика нужны две оценки портфеля")+'</section>'+
       '<div class="metrics">'+card("Результат",cash(p.total_pnl))+card("За день · UTC",cash(p.daily_pnl))+card("За неделю · UTC",cash(p.weekly_pnl))+card("Макс. просадка",pct(p.max_drawdown))+'</div>'+
-      scannerPanel()+marketPanel()+'<div class="grid2">'+panel("Открытые позиции",posTable)+panel("Результаты с запуска",row("Доходность",pct(p.total_pnl/p.initial_capital))+row("Доля прибыльных закрытий",pct(p.win_rate))+row("Profit factor",num(p.profit_factor))+row("Sharpe",num(p.sharpe_ratio)))+'</div>';
+      '<div class="grid2">'+panel("Открытые позиции",posTable)+panel("Последнее решение",list.length?
+        row("Актив",list[0].symbol)+row("Действие",actionText(list[0].action))+row("Статус",decisionStatus(list[0].status))+row("Основание",reasonText(list[0].reason))+row("Время UTC",time(list[0].timestamp)):
+        msg("Ожидание первого решения."),'<a class="text-link" href="#trades">История →</a>')+'</div>'+
+      scannerPanel()+marketPanel()+panel("Результаты с запуска",row("Доходность",pct(p.total_pnl/p.initial_capital))+row("Доля прибыльных закрытий",pct(p.win_rate))+row("Profit factor",num(p.profit_factor))+row("Sharpe",num(p.sharpe_ratio)));
   }else if(page==="market"){
     html=scannerPanel(true)+marketPanel()+'<div class="grid2">'+panel("Прогноз",row("Ожидаемая чистая доходность, EV",numeric(s.net_edge)?pct(s.expected_net_return):"—")+
     row("Погрешность оценки",numeric(s.net_edge)?pct(s.uncertainty):"—")+row("EV за вычетом погрешности",pct(s.net_edge))+
@@ -200,7 +258,7 @@ function render(){
   }else if(page==="risk"){
     html='<div class="metrics">'+card("Текущая просадка",pct(p.drawdown))+card("Экспозиция",pct(p.exposure))+card("Дневной лимит использован",pct(p.daily_risk_consumption))+card("Kill switch",p.kill_switch?"Включён":"Выключен")+'</div>'+
     panel("Управление портфелем",row("Выбранный портфель",$("account").selectedOptions[0].text)+row("Допуск к реальному исполнению","См. раздел «Биржевой счёт»")+row("Активные стратегии",snapshot.active_strategies.join(", ")||"Нет")+'<div class="actions"><button class="danger" id="kill">'+(p.kill_switch?"Снять остановку":"Остановить торговлю")+'</button><button id="auth">Токен оператора</button></div>')+
-    panel("Решения риск-модуля",table(["Время UTC","Актив","Статус","Причина"],list.filter(x=>["REJECTED","BLOCKED"].includes(x.status)).map(x=>[time(x.timestamp),x.symbol,x.status,x.reason]),"Отклонённых заявок в последних решениях нет."));
+    panel("Решения риск-модуля",table(["Время UTC","Актив","Статус","Причина"],list.filter(x=>["REJECTED","BLOCKED"].includes(x.status)).map(x=>[time(x.timestamp),x.symbol,x.status,reasonText(x.reason)]),"Отклонённых заявок в последних решениях нет."));
   }else if(page==="trades"){
     html=panel("Виртуальные исполнения",table(["Время UTC","Актив","Сторона","Чистая EV входа","Погрешность","Шанс при входе","Количество","Цена, USDT","Комиссия","Проскальзывание","PnL","Основание"],fills.map(x=>[time(x.timestamp),x.symbol,x.action,pct(x.expected_net_return),pct(x.uncertainty),pct(x.profit_probability),num(x.qty,7),price(x.price),cash(x.fee),cash(x.slippage_cost),cash(x.realized_pnl),reasonText(x.reason)]),"Исполнений в этом портфеле пока нет."))+
     panel("Последние решения",table(["Время UTC","Актив","Действие","Чистая EV","Погрешность","Шанс прибыли","Статус","Причина"],list.map(x=>[time(x.timestamp),x.symbol,x.action,pct(x.expected_net_return),pct(x.uncertainty),pct(x.profit_probability),x.status,reasonText(x.reason)]),"Ожидание первого решения."));
@@ -225,11 +283,10 @@ function render(){
       panel("Наблюдения системы",table(["Время UTC","Актив","Событие","Подробности"],snapshot.events.map(e=>[time(e.ts),e.symbol,e.kind,e.detail]),"Событий пока нет."))+
       panel("События портфеля",table(["Время UTC","Тип","Подробности"],(p.events||[]).map(e=>[time(e.timestamp),e.kind,e.detail||e.reason]),"Событий портфеля пока нет."));
   }
-  $("view").innerHTML=html;
-  chart($("prices"),m.bars,true);chart($("equity"),p.equity_history);
+  replaceView(html,scope);redrawCharts();
 }
 function note(v){$("notice").textContent=v;$("notice").className=v?"message warn":"";}
-function access(){if(!$("access").open){$("token").value="";$("access").showModal();}}
+function access(){if(!$("access").open){$("token").value="";$("access").returnValue="";$("access").showModal();}}
 const operatorHeaders = () => token?{Authorization:"Bearer "+token}:{};
 async function readResponse(res){
   const data=await res.json();
@@ -247,6 +304,7 @@ async function realAction(path,payload){
 }
 async function refresh(){
   const id=++fetchId;
+  const account=$("account").value;
   const opts={headers:operatorHeaders(),cache:"no-store"};
   if(page==="real"){
     if(!token){statement=null;render();return;}
@@ -267,22 +325,34 @@ async function refresh(){
     return;
   }
   try{
-    const res=await fetch("/api/status/"+$("account").value,opts);
+    const res=await fetch("/api/status/"+account,opts);
     if(id!==fetchId)return;
     if(res.status===401){note("Для доступа укажите токен оператора.");access();return;}
     if(!res.ok)throw Error();
     const data=await res.json();
     if(id!==fetchId)return;
+    if(data.account!==account)throw Error();
     if(page==="research"){const r=await fetch("/api/research/"+researchInterval,opts);if(!r.ok)throw Error();const data=await r.json();if(id!==fetchId)return;research=data;}
     if(id!==fetchId)return;
-    snapshot=data;note("");render();
-  }catch{if(id===fetchId){note("Связь с терминалом прервана. На экране последние полученные данные.");$("status").textContent="○  Нет соединения";}}
+    snapshot=data;publicFailed=false;note("");render();
+  }catch{
+    if(id===fetchId){
+      publicFailed=true;
+      note(snapshot?"Связь с терминалом прервана. Показаны последние полученные данные.":"Не удалось загрузить данные портфеля.");
+      render();
+    }
+  }
 }
 function navigate(){
   const key=location.hash.slice(1),next=Object.hasOwn(names,key)?key:"overview";
   if(page==="real"&&page!==next){statement=null;realFeedback="";}
   page=next;note("");
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  document.querySelectorAll("nav button").forEach(b=>{
+    const current=b.dataset.page===page;
+    b.classList.toggle("active",current);
+    if(current)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
   render();refresh();
 }
 document.addEventListener("click",async e=>{
@@ -294,6 +364,12 @@ document.addEventListener("click",async e=>{
   if(b.dataset.researchSymbol){researchSymbol=b.dataset.researchSymbol;render();}
   if(b.dataset.period){researchInterval=b.dataset.period;research=null;render();refresh();}
   if(b.id==="auth")access();
+  if(b.id==="skip-nav")$("title").focus();
+  if(b.id==="retry-public")refresh();
+  if(b.id==="lock-account"){
+    fetchId++;token="";statement=null;realLoading=false;realFeedback="";
+    render();$("auth")?.focus();
+  }
   if(b.id==="real-reload"){realFeedback="";refresh();}
   if(b.id==="open-import"){$("statement-form").reset();$("import-feedback").textContent="";$("statement").showModal();}
   if(b.id==="cancel-import"&&!importing)$("statement").close();
@@ -305,9 +381,11 @@ document.addEventListener("click",async e=>{
   }
   if(b.id==="kill"){
     if(!token){access();return;}
+    if(!snapshot||snapshot.account!==$("account").value){note("Обновите данные выбранного портфеля.");return;}
+    const account=snapshot.account;
     const enabled=!snapshot.portfolio.kill_switch;
-    if(!confirm((enabled?"Включить":"Снять")+" остановку для выбранного виртуального портфеля?"))return;
-    try{const r=await fetch("/api/kill",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({account:$("account").value,enabled})});if(r.status===401){note("Токен отклонён.");access();}else if(r.ok)await refresh();else note("Команда отклонена.");}catch{note("Не удалось передать команду.");}
+    if(!confirm((enabled?"Включить":"Снять")+" остановку для виртуального портфеля «"+$("account").selectedOptions[0].textContent+"»?"))return;
+    try{const r=await fetch("/api/kill",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({account,enabled})});if(r.status===401){note("Токен отклонён.");access();}else if(r.ok)await refresh();else note("Команда отклонена.");}catch{note("Не удалось передать команду.");}
   }
 });
 $("access").addEventListener("close",()=>{
@@ -330,6 +408,7 @@ $("statement-form").addEventListener("submit",async event=>{
   finally{importing=false;$("submit-import").disabled=false;$("cancel-import").disabled=false;}
 });
 document.addEventListener("change",event=>{if(event.target.id==="market-symbol"){selected=event.target.value;render();}});
-$("account").addEventListener("change",refresh);window.addEventListener("resize",render);
+$("account").addEventListener("change",()=>{snapshot=null;publicFailed=false;note("");render();refresh();});
+window.addEventListener("resize",redrawCharts);
 window.addEventListener("hashchange",navigate);
 navigate();setInterval(()=>{if(!document.hidden&&!document.querySelector("dialog[open]")&&!importing&&!syncing&&(page!=="real"||token))refresh();},10000);

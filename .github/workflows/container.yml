@@ -33,7 +33,9 @@ jobs:
           code="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/api/status/primary")"
           test "$code" = 401
           curl -fsS "${auth[@]}" "$base/api/status/primary" |
-            jq -e '.mode == "PAPER" and .live_status == "NOT_READY_FOR_LIVE_TRADING"'
+            jq -e '.mode == "PAPER" and .account == "primary" and .live_status == "SEPARATE_LIVE_EXECUTOR"'
+          curl -fsS "${auth[@]}" "$base/api/real-account" |
+            jq -e '.readiness.status == "NOT_READY_FOR_LIVE_TRADING" and .live_execution.ledger_status == "EMPTY"'
           curl -fsS "${auth[@]}" -H 'Content-Type: application/json' \
             -d '{"account":"primary","enabled":true}' "$base/api/kill" |
             jq -e '.enabled == true'

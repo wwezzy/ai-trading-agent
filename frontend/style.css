@@ -23,8 +23,31 @@ dialog input[type=checkbox]{width:auto;flex:none}
 button:disabled{opacity:.55;cursor:wait}
 #import-feedback{color:#e8c38e}
 #footer-mode{font-weight:400}
+.skip-link{position:fixed;top:8px;left:8px;z-index:3;transform:translateY(-160%);background:var(--panel)}
+.skip-link:focus{transform:none}
+:is(a,summary,.scroll,h1):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.text-link{color:var(--teal);font-size:13px;text-decoration:none;white-space:nowrap}
+.text-link:hover{text-decoration:underline}
+.mode-context{display:flex;align-items:center}
+.balance .unit{letter-spacing:0}
+.chart-empty{min-height:160px}
+.hero .chart-empty{min-height:105px}
+.chart-empty .empty{text-align:center}
+.grid2>.panel .row span:first-child{flex-shrink:0;max-width:45%}
+.scroll:focus-visible{outline-offset:-2px}
+nav button:focus-visible{outline-offset:-2px}
 @media(max-width:650px){
   .scanner-stats{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
   .scanner-stats b{font-size:20px}
   .title-row{align-items:flex-start;flex-wrap:wrap;gap:7px}
+  .mode-context{flex-wrap:wrap;gap:3px 7px}
+  .mode-context .context{margin:0}
+  .account{margin-left:0}
+  nav button,.actions button,select,.seg button{min-height:44px}
+  nav{flex-wrap:wrap}
+  .text-link{display:inline-flex;align-items:center;min-height:40px}
+  .panel-head:has(.text-link){align-items:center;gap:6px;margin-bottom:8px}
+  .panel-head .text-link{margin-left:auto}
+  .metric strong{font-size:clamp(17px,5vw,27px)}
+  .scanner-stats~.scroll th{white-space:normal}
 }

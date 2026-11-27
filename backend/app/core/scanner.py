@@ -96,26 +96,48 @@ class SpotScanner:
         return {pos["symbol"] for b in self.brokers.values() if (pos := b.position(None))}
 
     def protect_positions(self):
-        held = self._held()
-        if not held:
-            return
-        _, routes = self.listings()
-        for symbol in held:
+        accounts = {}
+        for broker in self.brokers.values():
+            position = broker.position(None)
+            if position:
+                key = (position["symbol"], position.get("bridge_symbol"), position.get("bridge_inverse", False))
+                accounts.setdefault(key, []).append(broker)
+        for (symbol, bridge_symbol, inverse), brokers in accounts.items():
             try:
-                pair = routes[symbol]
-                legs = [pair.listing] + ([pair.bridge] if pair.bridge else [])
-                books = {leg.symbol: self.market.quote(leg.symbol) for leg in legs}
+                # The held route is journalled at entry. Its exit must not wait for
+                # market-wide discovery or switch conversion legs after a restart.
+                rules = self._protection_rules(symbol)
+                bridge_rules = self._protection_rules(bridge_symbol) if bridge_symbol else None
+                quote = self.market.quote(symbol)
+                route = None
+                if bridge_symbol:
+                    bridge = self.market.quote(bridge_symbol)
+                    route = build_route(
+                        quote,
+                        rules,
+                        bridge,
+                        bridge_rules,
+                        inverse=inverse,
+                        limits=self.limits,
+                        now=int(self.clock()),
+                    )
+                    quote, rules = route.quote, route.rules
                 now = int(self.clock())
-                quote, rules, route = priced(pair, books, self.limits, now)
-                for broker in self.brokers.values():
+                for broker in brokers:
                     if broker.position(symbol):
                         broker.protect(quote, rules, now=now, route=route)
             except (KeyError, OSError, ValueError, RuntimeError) as exc:
-                for broker in self.brokers.values():
+                for broker in brokers:
                     if broker.position(symbol):
                         broker.record_failure(
                             "POSITION_QUOTE_" + type(exc).__name__, now=int(self.clock()), symbol=symbol
                         )
+
+    def _protection_rules(self, symbol):
+        listing = self.catalog.get(symbol)
+        if listing and 0 <= self.clock() - self.catalog_time < 900:
+            return listing.rules
+        return self.market.rules(symbol)
 
     def _screen(self, catalog, routes, books, now):
         _, reasons = select_routes(catalog)
