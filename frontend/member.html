@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Мой портфель · Контур</title>
+<link rel="stylesheet" href="/account/member.css">
+<script src="/account/member.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">К содержимому</a>
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="/" aria-label="Контур, на главную"><span aria-hidden="true">∿</span>Контур</a>
+    <div class="head-actions"><a class="back" href="/">Рыночный терминал&nbsp; ↗</a><button id="logout" type="button" hidden>Выйти</button></div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <p id="status" role="status" aria-live="polite">Проверяем сеанс…</p>
+  <button type="button" id="retry" hidden>Проверить соединение</button>
+  <noscript><p>Для входа с ключом доступа включите JavaScript.</p></noscript>
+  <section id="guest" class="guest" aria-labelledby="guest-title" hidden>
+    <div class="guest-copy"><h1 id="guest-title">Мой портфель</h1>
+      <p>Соберите свои позиции в одном месте. Сравнивайте стоимость приобретения с текущими ценами и следите за долей каждого актива.</p>
+      <p class="scope">Для учёта достаточно количества монет и средней цены покупки. Ключи от биржи для этого не нужны.</p>
+    </div>
+    <div class="login-card">
+      <h2 id="gate-heading">Вход в кабинет</h2>
+      <p id="gate-text">Подтвердите вход ключом доступа на вашем устройстве.</p>
+      <form id="sign-form">
+        <div id="alias-field" hidden>
+          <label for="alias">Имя пользователя</label>
+          <input id="alias" name="alias" type="text" minlength="3" maxlength="32" pattern="[a-z][a-z0-9_]{2,31}" autocapitalize="none" spellcheck="false" autocomplete="username" aria-describedby="alias-help">
+          <small id="alias-help">От 3 до 32 знаков. Начните с латинской буквы, затем можно использовать строчные латинские буквы, цифры и подчёркивание.</small>
+        </div>
+        <button type="submit" id="sign" class="primary">Войти с ключом доступа</button>
+        <button type="button" id="gate-switch" class="text-btn">Создать кабинет</button>
+      </form>
+      <p id="auth-message" class="inline-message" role="status"></p>
+      <details class="key-info"><summary>Как работает ключ доступа?</summary><p>Браузер попросит код разблокировки устройства, биометрию или физический ключ. После входа можно привязать запасной ключ для другого устройства.</p></details>
+    </div>
+  </section>
+  <section id="member" hidden aria-label="Личный кабинет">
+    <div class="page-title"><div><p class="who" id="who"></p><h1>Мой портфель</h1></div><button class="primary" id="add" type="button">Добавить позицию</button></div>
+    <div id="loading" role="status">Загружаем позиции…</div>
+    <section id="content" hidden aria-label="Анализ портфеля">
+      <div class="summary">
+        <div class="value-tile"><h2>Стоимость портфеля</h2><p id="total" class="big-number"></p><p class="tile-note" id="coverage"></p></div>
+        <div class="tile"><h2>Себестоимость</h2><p id="cost" class="metric"></p><p class="tile-note">По введённым ценам покупки</p></div>
+        <div class="tile"><h2>Открытый результат</h2><p id="pnl" class="metric"></p><p class="tile-note" id="performance"></p></div>
+      </div>
+      <div class="holdings">
+        <div class="section-heading"><div><h2>Мои позиции</h2><p id="mark-time"></p></div><button id="refresh" type="button">Обновить</button></div>
+        <p class="empty" id="empty" hidden>Добавьте первый актив, укажите количество и среднюю цену одной монеты в USDT.</p>
+        <div id="positions"></div>
+      </div>
+      <p class="method">Оценка использует цену лучшей заявки на покупку в паре к USDT. Результат рассчитан по вашим записям до возможных комиссий продажи.</p>
+    </section>
+    <details class="security" id="security">
+      <summary>Ключи доступа <span id="key-count"></span></summary>
+      <p>Привяжите второй ключ на другом устройстве, чтобы сохранить доступ при утере первого. Для добавления нужен недавний вход. Восстановление по электронной почте недоступно.</p>
+      <ul id="key-list"></ul>
+      <div class="buttons"><button id="add-key" type="button">Добавить запасной ключ</button><button id="reauth" type="button" hidden>Подтвердить вход</button></div>
+      <p id="key-message" class="inline-message" role="status"></p>
+      <button id="close-account" type="button" class="danger account-close">Удалить мой кабинет</button>
+    </details>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="position-form" autocomplete="off">
+    <h2 id="edit-title">Добавить позицию</h2>
+    <label for="asset">Тикер актива</label><input type="text" id="asset" pattern="[A-Za-z0-9]{1,24}" maxlength="24" title="До 24 латинских букв и цифр" spellcheck="false" autocapitalize="characters" required placeholder="BTC">
+    <label for="quantity">Количество монет</label><input id="quantity" type="text" inputmode="decimal" required maxlength="25" placeholder="0,05">
+    <label for="average">Средняя цена одной монеты, USDT</label><input id="average" type="text" inputmode="decimal" required maxlength="25" placeholder="65000">
+    <p id="edit-message" class="inline-message" role="status"></p>
+    <div class="buttons"><button type="submit" class="primary" id="save">Сохранить</button><button type="button" id="edit-cancel">Отмена</button></div>
+  </form>
+</dialog>
+<dialog id="remover" aria-labelledby="remove-title">
+  <h2 id="remove-title">Убрать позицию?</h2><p id="remove-note"></p>
+  <p id="remove-message" class="inline-message" role="status"></p>
+  <div class="buttons"><button id="remove-ok" type="button" class="danger">Убрать из портфеля</button><button type="button" id="remove-cancel">Отмена</button></div>
+</dialog>
+<dialog id="key-remover" aria-labelledby="key-remove-title">
+  <h2 id="key-remove-title">Отозвать ключ доступа?</h2><p>Этим ключом больше нельзя будет войти в кабинет. Остальные прежние сеансы будут завершены.</p>
+  <p id="revoke-message" class="inline-message" role="status"></p>
+  <div class="buttons"><button id="revoke" type="button" class="danger">Отозвать ключ</button><button id="revoke-cancel" type="button">Отмена</button></div>
+</dialog>
+<dialog id="closer" aria-labelledby="close-title">
+  <form id="close-form" autocomplete="off">
+    <h2 id="close-title">Удалить кабинет?</h2><p>Ваши позиции и зарегистрированные ключи доступа будут удалены без возможности восстановления.</p>
+    <label for="close-alias" id="close-label">Введите имя пользователя</label>
+    <input id="close-alias" type="text" required maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="none">
+    <p id="close-message" class="inline-message" role="status"></p>
+    <div class="buttons"><button id="close-ok" type="submit" class="danger">Удалить кабинет</button><button type="button" id="close-cancel">Отмена</button></div>
+  </form>
+</dialog>
+</body>
+</html>

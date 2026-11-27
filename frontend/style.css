@@ -37,6 +37,8 @@ button:disabled{opacity:.55;cursor:wait}
 .skip-link{position:fixed;top:8px;left:8px;z-index:3;transform:translateY(-160%);background:var(--panel)}
 .skip-link:focus{transform:none}
 .public-only{display:none}
+.member-link{color:var(--teal);font-size:14px;text-decoration:none;padding:9px 11px;border:1px solid var(--edge);border-radius:7px}
+.member-link:hover,.member-link:focus-visible{text-decoration:underline}
 :root:has(meta[name="deployment-mode"][content="public-paper"]) .local-only{display:none!important}
 :root:has(meta[name="deployment-mode"][content="public-paper"]) .public-only{display:inline}
 :root:has(meta[name="deployment-mode"][content="public-paper"]) .deployment-note{display:flex}

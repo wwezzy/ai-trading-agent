@@ -141,3 +141,11 @@ def test_entrypoint_ignores_private_state_and_starts_paper_workers(tmp_path, mon
     public_demo.main()
     assert len(inspected) == 1 and not inspected[0].exists()
     assert list(private.iterdir()) == []
+
+
+def test_public_entrypoint_rejects_owner_credentials(monkeypatch):
+    from backend.app import public_demo
+
+    monkeypatch.setenv("BINANCE_KZ_TRADE_KEY", "synthetic-fixture")
+    with pytest.raises(ValueError, match="owner exchange credentials"):
+        public_demo.main()

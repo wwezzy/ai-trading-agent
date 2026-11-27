@@ -49,13 +49,15 @@ class PresentationHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, status, data, content_type="application/json; charset=utf-8", *, allow=None):
+    def reply(self, status, data, content_type="application/json; charset=utf-8", *, allow=None, headers=()):
         if not isinstance(data, bytes):
             data = json.dumps(data, allow_nan=False, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in headers:
+            self.send_header(name, value)
         if allow is not None:
             self.send_header("Allow", allow)
         self.send_header("X-Content-Type-Options", "nosniff")

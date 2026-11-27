@@ -12,3 +12,9 @@ backups
 *.sqlite*
 **/owner-funding.json
 **/trading.env
+**/*.env
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/.operator-token

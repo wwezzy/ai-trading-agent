@@ -18,5 +18,6 @@ jobs:
       - run: python -m pytest -q
       - run: python -m ruff check backend scripts tests
       - run: node --check frontend/app.js
+      - run: node --check frontend/member.js
       - run: python -m backend.app.data.verify
       - run: python -m pip_audit --disable-pip --no-deps -r requirements.txt

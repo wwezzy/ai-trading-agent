@@ -1,2 +1,12 @@
 numpy==2.5.4
 websockets==17.4
+webauthn==3.0.1
+# WebAuthn's runtime dependency closure is pinned for reproducible builds and auditing.
+cbor2==6.3.0
+cffi==2.1.1
+cryptography==50.0.2
+pyasn1==0.6.5
+pyasn1-modules==0.4.2
+pycparser==3.12
+pyOpenSSL==26.4.0
+typing-extensions==4.16.0

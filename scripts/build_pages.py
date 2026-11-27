@@ -40,6 +40,8 @@ def build(output, repository, revision, terminal_url):
         cloud_link = (
             f'<a href="{escape(terminal_url, quote=True)}" target="_blank" '
             'rel="noopener noreferrer">Открыть работающий терминал ↗</a>'
+            f'<a href="{escape(terminal_url.rstrip("/"), quote=True)}/account/" '
+            'target="_blank" rel="noopener noreferrer">Личный кабинет ↗</a>'
         )
         cloud_note = '<p class="terminal-start">После простоя запуск сервера может занять около минуты.</p>'
     marker = "<!-- pages-terminal -->"

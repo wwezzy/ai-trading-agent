@@ -1,4 +1,4 @@
-"""Read-only public web service running two isolated, ephemeral paper portfolios."""
+"""Public paper scanner and authenticated personal portfolio tracker. No exchange order endpoints."""
 
 from __future__ import annotations
 
@@ -15,11 +15,17 @@ from http.server import ThreadingHTTPServer
 from backend.app.api.presentation import ASSETS, PresentationHandler, research_summary
 from backend.app.core.engine import Engine, PORTFOLIOS, ROOT
 from backend.app.data.hourly_feed import HourlyFeed
+from backend.app.members import http as member_http
 
 
 PAPER_ACCOUNTS = {f"/api/status/{account}": account for account in PORTFOLIOS}
 REPORTS = {"/api/research": "1h", **{f"/api/research/{i}": i for i in ("15m", "1h", "4h")}}
 PUBLIC_META = b'<meta name="deployment-mode" content="public-paper">'
+MEMBER_ASSETS = {
+    "/account/": ("member.html", "text/html; charset=utf-8"),
+    "/account/member.js": ("member.js", "application/javascript; charset=utf-8"),
+    "/account/member.css": ("member.css", "text/css; charset=utf-8"),
+}
 
 
 def serialize(value):
@@ -29,14 +35,15 @@ def serialize(value):
 class PublicServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, engine, workers):
+    def __init__(self, address, engine, workers, *, members=None):
         self.engine = engine
         self.workers = workers
+        self.members = members if members is not None else member_http.MemberAPI.from_env()
         self.views = {}
         self.view_lock = threading.Lock()
         self.connections = threading.BoundedSemaphore(24)
         self.assets = {}
-        for route, (filename, content_type) in ASSETS.items():
+        for route, (filename, content_type) in (ASSETS | MEMBER_ASSETS).items():
             body = (ROOT / "frontend" / filename).read_bytes()
             if route == "/":
                 if body.count(b"<head>") != 1:
@@ -82,9 +89,28 @@ class PublicServer(ThreadingHTTPServer):
 class PublicHandler(PresentationHandler):
     server_version = "PaperDemo/1"
 
+    def end_headers(self):
+        self.send_header("Strict-Transport-Security", "max-age=31536000")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header(
+            "Permissions-Policy",
+            "publickey-credentials-create=(self), publickey-credentials-get=(self), camera=(), microphone=(), geolocation=()",
+        )
+        super().end_headers()
+
+    def member_request(self):
+        if self.server.members is None:
+            self.reply(503, {"error": "Личный кабинет ещё не подключён к постоянному хранилищу."})
+        else:
+            self.server.members.dispatch(self)
+
     def do_GET(self):
         path = self.path
-        if path == "/healthz":
+        if path in member_http.READ:
+            self.member_request()
+        elif path == "/account":
+            self.reply(308, b"", headers=[("Location", "/account/")])
+        elif path == "/healthz":
             ready = bool(self.server.workers) and all(worker.is_alive() for worker in self.server.workers)
             self.reply(200 if ready else 503, {"status": "ready" if ready else "unavailable", "mode": "PAPER"})
         elif path in self.server.assets:
@@ -105,12 +131,29 @@ class PublicHandler(PresentationHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        self.reply(405, {"error": "Read-only public service"}, allow="GET, HEAD")
+        if self.path in member_http.WRITES:
+            self.member_request()
+        else:
+            self.method_unavailable()
 
-    do_PUT = do_PATCH = do_DELETE = do_POST
+    def method_unavailable(self):
+        allow = "POST" if self.path in member_http.WRITES else "GET, HEAD"
+        self.reply(405, {"error": "Method unavailable"}, allow=allow)
+
+    do_PUT = do_PATCH = do_DELETE = method_unavailable
 
 
 def main():
+    owner_credentials = (
+        "BINANCE_KZ_TRADE_KEY",
+        "BINANCE_KZ_TRADE_SECRET",
+        "BINANCE_KZ_ACCOUNT_UID",
+        "REAL_BINANCE_KZ_READ_KEY",
+        "REAL_BINANCE_KZ_READ_SECRET",
+        "REAL_BINANCE_KZ_UID",
+    )
+    if any(os.environ.get(key) for key in owner_credentials):
+        raise ValueError("Remove owner exchange credentials from the public deployment.")
     port = int(os.environ.get("PORT", "10000"))
     if not 1 <= port <= 65535:
         raise ValueError("PORT must be between 1 and 65535")

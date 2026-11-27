@@ -1,0 +1,112 @@
+:root {
+  color-scheme: dark;
+  --page: #0b1217; --panel: #111e24; --field: #0e171c; --line: #2a3c42;
+  --ink: #edf4f0; --muted: #a5b8b7; --accent: #85e2c3; --loss: #ffb6a5;
+  --mint-dark: #163a34; --radius: 14px;
+  font: 16px/1.5 "Inter", "Segoe UI", Arial, sans-serif;
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body {background: var(--page); color: var(--ink); margin: 0}
+h1,h2,p {margin: 0}
+button,input {font: inherit}
+button, .back {border-radius: 7px}
+button {border: 1px solid var(--line); padding: 9px 15px; color: var(--ink); background: var(--panel); cursor: pointer; min-height: 42px}
+button:hover,button:focus-visible {border-color: var(--accent)}
+button:disabled {opacity: .58; cursor: wait}
+a {color: var(--accent); text-underline-offset: .18em}
+:focus-visible {outline: 2px solid var(--accent); outline-offset: 4px}
+.primary {background: var(--accent); border-color: var(--accent); color: #08291f; font-weight: 650}
+.primary:hover {background: #a1ebd2}
+.danger {color: var(--loss); border-color: #8e5c53}
+.skip {position: absolute; transform: translateY(-160%); z-index: 3; background: var(--panel); padding: 8px}
+.skip:focus {transform: none}
+.site-head {border-bottom: 1px solid var(--line)}
+.head-inner,main {width: min(1152px,calc(100% - 64px)); margin: auto}
+.head-inner, .head-actions,.buttons,.page-title,.section-heading {display: flex; align-items: center; justify-content: space-between; gap: 14px}
+.head-inner {min-height: 74px}
+.brand {display: inline-flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.04em}
+.brand span {display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: #0f3328; background: var(--accent); font: 30px/1 Georgia,serif}
+.back {font-size: 14px; text-decoration: none; color: var(--muted)}
+.back:hover {color: var(--ink); text-decoration: underline}
+main {padding-block: clamp(36px,6vw,88px) 64px}
+#status {color: var(--muted); margin-bottom: 16px}
+#status:empty,.inline-message:empty {display: none}
+#retry {margin-bottom: 24px}
+.guest {display: grid; grid-template-columns: 1.15fr minmax(280px,.85fr); align-items: start; gap: clamp(32px,9vw,116px); padding-block: clamp(24px,6vw,90px)}
+h1 {font-size: clamp(44px,6.4vw,86px); font-weight: 540; letter-spacing: -.065em; line-height: 1.03; margin-bottom: 26px}
+.guest-copy>p {max-width: 40ch; line-height: 1.55; font-size: clamp(18px,1.8vw,23px); color: var(--muted)}
+.guest-copy .scope {border-left: 2px solid #4b8275; margin-top: 32px; padding-left: 16px; max-width: 49ch; font-size: 14px}
+.login-card,.security,.holdings,dialog {background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius)}
+.login-card {padding: clamp(22px,3.2vw,38px)}
+h2 {font-size: 23px; font-weight: 580; line-height: 1.2; letter-spacing: -.03em}
+.login-card>p,.key-info p,.security p,dialog p {color: var(--muted); margin-top: 10px}
+#sign-form {display: grid; gap: 11px; margin-top: 25px}
+label {display: block; margin: 16px 0 6px; font-size: 14px; font-weight: 600}
+input {background: var(--field); border: 1px solid #536469; border-radius: 6px; color: var(--ink); padding: 10px 12px; width: 100%; min-height: 44px}
+input:read-only {color: var(--muted)}
+small {display: block; margin: 6px 0 10px; color: var(--muted); font-size: 12px}
+.text-btn {border: 0; color: var(--accent); background: transparent}
+.text-btn:hover {text-decoration: underline}
+.key-info {border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; font-size: 14px}
+summary {cursor: pointer; color: var(--ink)}
+.page-title {margin-bottom: 26px; flex-wrap: wrap}
+.page-title h1 {margin: 0; font-size: clamp(38px,5.2vw,66px)}
+.who {color: var(--accent); font-size: 15px; margin-bottom: 8px; overflow-wrap: anywhere}
+.summary {display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 12px}
+.tile,.value-tile {min-width: 0; padding: clamp(18px,2.6vw,32px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel)}
+.value-tile {background: var(--mint-dark); border-color: #38665a}
+.summary h2 {font-size: 14px; color: #c6d8d4; font-weight: 500; letter-spacing: 0}
+.big-number,.metric,.holding dd {font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+.big-number,.metric {margin-top: 13px; line-height: 1.1; letter-spacing: -.04em; font-weight: 540}
+.big-number {font-size: clamp(27px,3.5vw,48px)}
+.metric {font-size: clamp(21px,2.2vw,32px)}
+.unit {font-size: .43em; font-weight: 600; letter-spacing: .01em; color: #b7d0c7}
+.tile-note,.method,.section-heading p {color: var(--muted); font-size: 13px; margin-top: 8px}
+.positive {color: var(--accent)}
+.negative,.inline-message.error {color: var(--loss)}
+.inline-message {font-size: 14px; margin-top: 14px}
+.holdings {margin-top: 20px; padding: clamp(18px,2.7vw,32px)}
+.section-heading {margin-bottom: 16px; align-items: flex-start; flex-wrap: wrap}
+.empty {border-top: 1px solid var(--line); padding: 22px 0 4px; color: var(--muted)}
+.holding {padding: 17px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(96px,1fr) minmax(0,3.6fr) auto; align-items: center; gap: 16px}
+.holding-title strong {font-size: 18px}
+.holding-title span,.holding dt {display: block; color: var(--muted); font-size: 12px; font-weight: 400}
+.holding-title {overflow-wrap: anywhere}
+.holding dl {display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; margin: 0}
+.holding dd {margin: 3px 0 0; font-size: 14px}
+.row-actions,.buttons {display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-start}
+.row-actions button {padding: 5px 8px; font-size: 12px}
+.method {margin: 12px 2px 20px; max-width: 90ch}
+.security {padding: 18px 22px}
+.security summary {font-weight: 550}
+.security summary span {color: var(--muted); font-size: 14px; font-weight: 400}
+.security p {font-size: 14px; max-width: 80ch}
+.security .buttons,dialog .buttons {margin-top: 20px}
+#key-list {list-style: none; padding: 0; margin: 12px 0}
+#key-list li {display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0}
+#key-list button {font-size: 13px}
+.account-close {margin-top: 20px}
+dialog {color: var(--ink); padding: 24px; max-width: min(440px,calc(100% - 24px)); width: 100%}
+dialog::backdrop {background: #02080bc9}
+@media (max-width: 860px) {
+  .holding {grid-template-columns: 1fr; gap: 10px}
+  .holding-title {display: flex; align-items: baseline; gap: 10px}
+  .row-actions {justify-content: flex-start}
+}
+@media (max-width: 680px) {
+  .head-inner,main {width: calc(100% - 32px)}
+  .head-inner {min-height: 62px; gap: 8px}
+  .head-actions {gap: 8px}
+  .back {font-size: 12px}
+  #logout {padding: 5px 8px; font-size: 13px}
+  .guest {grid-template-columns: 1fr; gap: 24px; padding: 0}
+  .guest-copy .scope {margin-top: 16px}
+  h1 {margin-bottom: 16px}
+  .summary {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .value-tile {grid-column: 1/-1}
+  .holding dl {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .brand {font-size: 20px; gap: 6px}
+  .row-actions button {min-height: 44px}
+}
+@media (max-width: 370px) {.head-actions {flex-wrap: wrap; justify-content: flex-end}.tile {padding: 12px}}
