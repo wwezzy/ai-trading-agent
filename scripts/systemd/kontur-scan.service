@@ -1,0 +1,17 @@
+[Unit]
+Description=Kontur spot market scanner and local paper dashboard
+
+[Service]
+Type=exec
+WorkingDirectory=%h/ai-trading-agent
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+UnsetEnvironment=BINANCE_KZ_TRADE_KEY BINANCE_KZ_TRADE_SECRET BINANCE_KZ_ACCOUNT_UID
+ExecStartPre=/usr/bin/install -d -m 0700 %h/.local/state/kontur
+ExecStart=%h/ai-trading-agent/.venv/bin/python -m backend.app --state %h/.local/state/kontur serve --host 127.0.0.1 --no-research
+Restart=on-failure
+RestartSec=30s
+
+[Install]
+WantedBy=default.target

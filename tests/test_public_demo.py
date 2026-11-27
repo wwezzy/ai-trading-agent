@@ -84,6 +84,7 @@ def test_private_reads_and_mutations_have_no_route(public_service, tmp_path):
     headers = {"Authorization": "Bearer synthetic-operator", "Origin": "https://demo.onrender.com"}
     for path in (
         "/api/real-account",
+        "/api/manual/status",
         "/api/status/real",
         "/api/shutdown",
         "/api/kill",
@@ -94,6 +95,10 @@ def test_private_reads_and_mutations_have_no_route(public_service, tmp_path):
     for path in (
         "/api/real-account/sync",
         "/api/real-account/import",
+        "/api/manual/preview",
+        "/api/manual/confirm",
+        "/api/manual/reconcile",
+        "/api/manual/balance",
         "/api/shutdown",
         "/api/kill",
         "/api/status/primary",

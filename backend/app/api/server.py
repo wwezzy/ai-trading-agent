@@ -3,6 +3,7 @@
 import hmac
 import json
 import os
+import secrets
 import sqlite3
 import threading
 import time
@@ -18,12 +19,15 @@ from backend.app.security.control import operator_token
 class PaperServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, addr, engine):
+    def __init__(self, addr, engine, *, owner=None):
+        if owner is not None and addr[0] != "127.0.0.1":
+            raise ValueError("The trading desk can bind only to IPv4 loopback")
+        self.owner = owner
         self.engine = engine
         self.require_auth = addr[0] != "127.0.0.1"
         if self.require_auth and (addr[0] != "0.0.0.0" or not os.environ.get("PAPER_CONTROL_TOKEN")):
             raise ValueError("Container bind requires PAPER_CONTROL_TOKEN")
-        self.token = operator_token(engine.state)
+        self.token = secrets.token_urlsafe(32) if owner is not None else operator_token(engine.state)
         self.hits = {}
         self.guard = threading.Lock()
         super().__init__(addr, Handler)
@@ -75,11 +79,14 @@ class Handler(PresentationHandler):
         return True
 
     def do_GET(self):
-        if not self.check(control=self.path == "/api/real-account"):
+        if not self.check(control=self.path == "/api/real-account" or self.path.startswith("/api/manual/")):
             return
         if self.path in ASSETS:
             filename, content_type = ASSETS[self.path]
-            self.reply(200, (ROOT / "frontend" / filename).read_bytes(), content_type)
+            body = (ROOT / "frontend" / filename).read_bytes()
+            if self.path == "/" and self.server.owner is not None:
+                body = body.replace(b"<head>", b'<head><meta name="deployment-mode" content="private-owner">', 1)
+            self.reply(200, body, content_type)
             return
         try:
             if self.path in ("/api/research", "/api/research/1h", "/api/research/15m", "/api/research/4h"):
@@ -90,15 +97,68 @@ class Handler(PresentationHandler):
                 from backend.app.accounts.real import RealAccount
                 from backend.app.execution.binance_kz import read_live_status
                 from backend.app.execution.live_readiness import get_live_readiness
+                from backend.app.execution.live_runner import read_auto_session
 
                 snapshot = RealAccount(self.server.engine.state).snapshot()
                 snapshot["readiness"] = get_live_readiness(self.server.engine.state)
                 snapshot["live_execution"] = read_live_status(self.server.engine.state)
+                snapshot["auto_session"] = read_auto_session(self.server.engine.state, ledger=snapshot["live_execution"])
+                snapshot["manual"] = self.manual_status()
                 self.reply(200, snapshot)
+            elif self.path == "/api/manual/status":
+                self.reply(200, self.manual_status())
             else:
                 self.reply(404, {"error": "Unknown resource"})
         except (OSError, ValueError, TypeError, sqlite3.Error):
             self.reply(503, {"error": "Snapshot unavailable"})
+
+    def manual_status(self):
+        if self.server.owner is None:
+            return {"enabled": False, "orders": [], "balance": None}
+        return self.server.owner.status()
+
+    def manual_control(self):
+        from backend.app.execution.binance_kz import ExchangeError, LiveError
+
+        desk = self.server.owner
+        if desk is None:
+            self.reply(403, {"error": "Откройте личный кабинет через Start-Private-Trading.cmd."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", -1))
+            if self.headers.get_content_type() != "application/json" or not 0 < length <= 2048:
+                raise ValueError
+            payload = json.loads(self.rfile.read(length))
+            if type(payload) is not dict or not all(
+                isinstance(v, str) and 0 < len(v) <= 128 for v in payload.values()
+            ):
+                raise ValueError
+            action = self.path.rsplit("/", 1)[-1]
+            fields = set(payload)
+            valid = (
+                (
+                    action == "preview"
+                    and fields in ({"symbol", "side", "amount"}, {"symbol", "side", "amount", "limit_price"})
+                )
+                or (action in ("confirm", "reconcile") and fields == {"preview_id"})
+                or (action == "balance" and not fields)
+            )
+            if not valid:
+                raise ValueError
+            self.reply(200, desk.execute(action, payload))
+        except ExchangeError as exc:
+            self.reply(
+                503,
+                {"error": f"Ответ Binance {exc.status}, код {exc.code}. Проверьте состояние заявки в журнале."},
+            )
+        except LiveError as exc:
+            self.reply(409, {"error": str(exc)[:180]})
+        except (ValueError, TypeError, KeyError, ArithmeticError):
+            self.reply(400, {"error": "Проверьте параметры торгового поручения."})
+        except (OSError, sqlite3.Error):
+            self.reply(
+                503, {"error": "Связь или журнал недоступны. Сверьте ранее поданную заявку по идентификатору."}
+            )
 
     def real_account_control(self):
         from backend.app.accounts.real import RealAccount
@@ -127,6 +187,14 @@ class Handler(PresentationHandler):
 
     def do_POST(self):
         if not self.check(control=True):
+            return
+        if self.path in (
+            "/api/manual/preview",
+            "/api/manual/confirm",
+            "/api/manual/reconcile",
+            "/api/manual/balance",
+        ):
+            self.manual_control()
             return
         if self.path in ("/api/real-account/import", "/api/real-account/sync"):
             self.real_account_control()

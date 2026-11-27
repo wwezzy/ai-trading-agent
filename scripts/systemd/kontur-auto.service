@@ -1,0 +1,18 @@
+[Unit]
+Description=Kontur owner-authorized Binance Kazakhstan spot executor
+Wants=kontur-scan.service
+After=kontur-scan.service
+
+[Service]
+Type=exec
+WorkingDirectory=%h/ai-trading-agent
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+EnvironmentFile=%h/.config/kontur/trading.env
+ExecStart=%h/ai-trading-agent/.venv/bin/python -m backend.app.owner --state %h/.local/state/kontur auto --unattended
+Restart=on-failure
+RestartSec=30s
+
+[Install]
+WantedBy=default.target

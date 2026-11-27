@@ -17,7 +17,7 @@
 <div class="title-row"><h1 id="title" tabindex="-1">Обзор портфеля</h1><span class="status" id="status">Подключение…</span></div>
 <div id="notice" role="status" aria-live="polite"></div><div id="view"></div></div>
 <footer>Контур <span>·</span> <b id="footer-mode">Виртуальное исполнение</b> <span>·</span> Время UTC</footer></main>
-<dialog class="local-only" id="access" aria-labelledby="access-title"><form method="dialog"><h2 id="access-title">Доступ оператора</h2><p>Команда <code>python -m backend.app token</code> выводит токен локального терминала.</p>
+<dialog class="local-only" id="access" aria-labelledby="access-title"><form method="dialog"><h2 id="access-title">Доступ оператора</h2><p id="access-help">Команда <code>python -m backend.app token</code> выводит токен локального терминала.</p>
 <label>Токен <input type="password" autocomplete="off" id="token"></label><div class="actions"><button type="submit" value="save" class="accent">Применить</button><button type="submit" value="cancel">Отмена</button></div></form></dialog>
 <dialog class="local-only" id="statement" aria-labelledby="statement-title"><form id="statement-form"><h2 id="statement-title">Импорт выписки</h2>
 <p>Binance Kazakhstan</p>
@@ -26,4 +26,20 @@
 <label class="checkbox"><input id="flows-complete" type="checkbox">В выписке указаны все вводы и выводы за период</label>
 <p>В сводке показывается выписка с самым поздним окончанием периода. Отметка о полноте потоков нужна для расчёта PnL.</p><p id="import-feedback" aria-live="polite"></p>
 <div class="actions"><button type="button" id="cancel-import">Отмена</button><button type="submit" class="accent" id="submit-import">Импортировать</button></div></form></dialog>
+<dialog class="local-only ticket" id="manual-ticket" aria-labelledby="ticket-title">
+<form id="ticket-form" autocomplete="off">
+<h2 id="ticket-title">Реальная спотовая заявка</h2>
+<p>Binance Kazakhstan · лимитный ордер IOC. Биржа исполняет доступный объём в пределах вашей цены и снимает остаток.</p>
+<p>Для ручной заявки вы задаёте объём из свободного спотового остатка. Бюджет автоторговли действует на заявки алгоритма. При продаже ранее купленных монет для расчёта прибыли нужна их себестоимость.</p>
+<fieldset id="ticket-fields">
+<label>Пара к USDT<input id="ticket-symbol" type="text" list="ticket-pairs" required maxlength="56" placeholder="BTC/USDT" autocapitalize="characters" spellcheck="false"></label>
+<datalist id="ticket-pairs"><option value="BTCUSDT"></option><option value="ETHUSDT"></option></datalist>
+<label>Сторона<select id="ticket-side"><option value="BUY">Купить</option><option value="SELL">Продать</option></select></label>
+<label><span id="ticket-amount-label">Бюджет с комиссией, USDT</span><input id="ticket-amount" type="text" inputmode="decimal" required maxlength="42"></label>
+<label><span id="ticket-price-label">Максимальная цена за единицу, USDT</span><input id="ticket-price" type="text" inputmode="decimal" maxlength="42" placeholder="По текущей котировке"></label>
+</fieldset>
+<div id="ticket-quote" hidden></div>
+<p id="ticket-message" role="status" aria-live="polite"></p>
+<div class="actions"><button type="submit" id="ticket-preview">Рассчитать заявку</button><button type="button" class="accent" id="ticket-confirm" hidden>Отправить реальную заявку</button><button type="button" id="ticket-close">Закрыть</button></div>
+</form></dialog>
 </body></html>

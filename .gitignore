@@ -12,3 +12,5 @@ backups/
 *.sqlite*
 .operator-token
 *.log
+owner-funding.json
+trading.env

@@ -156,6 +156,18 @@ CREATE TABLE IF NOT EXISTS trades (
     price TEXT NOT NULL, qty TEXT NOT NULL, quote_qty TEXT NOT NULL, fee TEXT NOT NULL,
     fee_asset TEXT NOT NULL, time_ms INTEGER NOT NULL, PRIMARY KEY(client_id, trade_id)
 );
+CREATE TABLE IF NOT EXISTS manual_tickets (
+    preview_id TEXT PRIMARY KEY, client_id TEXT NOT NULL UNIQUE, symbol TEXT NOT NULL, side TEXT NOT NULL,
+    amount TEXT NOT NULL, qty TEXT NOT NULL, limit_px TEXT NOT NULL, fee_rate TEXT NOT NULL,
+    created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, state TEXT NOT NULL,
+    venue_status TEXT, venue_id INTEGER, filled_qty TEXT, filled_usdt TEXT, note TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS manual_one_pending ON manual_tickets(state) WHERE state='PENDING';
+CREATE TABLE IF NOT EXISTS manual_trades (
+    client_id TEXT NOT NULL REFERENCES manual_tickets(client_id), trade_id INTEGER NOT NULL,
+    price TEXT NOT NULL, qty TEXT NOT NULL, quote_qty TEXT NOT NULL, fee TEXT NOT NULL,
+    fee_asset TEXT NOT NULL, time_ms INTEGER NOT NULL, PRIMARY KEY(client_id, trade_id)
+);
 """
 
 
@@ -175,6 +187,7 @@ def read_live_status(state: Path) -> dict:
         "closed_positions": [],
         "recent_orders": [],
         "pnl_verified": True,
+        "realized_net_usdt": "0",
         "ledger_status": "EMPTY",
     }
     if not path.exists():
@@ -182,18 +195,21 @@ def read_live_status(state: Path) -> dict:
     try:
         with _db(path, True) as db:
             db.execute("BEGIN")
+            realized = ZERO
+            closed_priced = True
             for p in db.execute("SELECT * FROM positions ORDER BY rowid"):
                 if p["status"] == "EMPTY":
                     continue
                 if p["status"] == "CLOSED":
+                    net = number(p["proceeds"]) - number(p["spent"])
+                    realized += net
+                    closed_priced = closed_priced and bool(p["priced"])
                     facts["closed_positions"].append(
                         {
                             "symbol": p["symbol"],
                             "position_id": p["id"],
                             "closed_at": p["closed_at"],
-                            "net_pnl_usdt": fmt(number(p["proceeds"]) - number(p["spent"]))
-                            if p["priced"]
-                            else None,
+                            "net_pnl_usdt": fmt(net) if p["priced"] else None,
                             "dust_base_written_off": p["dust"],
                         }
                     )
@@ -206,9 +222,11 @@ def read_live_status(state: Path) -> dict:
             for row in db.execute("SELECT * FROM orders ORDER BY rowid DESC LIMIT 25"):
                 facts["recent_orders"].append(dict(row))
             facts["ledger_status"] = "AVAILABLE"
+            facts["realized_net_usdt"] = fmt(realized) if closed_priced else None
     except (sqlite3.Error, LiveError):
         facts["ledger_status"] = "UNREADABLE"
         facts["pnl_verified"] = False
+        facts["realized_net_usdt"] = None
     return facts
 
 
@@ -232,13 +250,36 @@ class BinanceKZ:
     @classmethod
     def from_env(cls, state):
         api = SpotTransport(os.getenv("BINANCE_KZ_TRADE_KEY"), os.getenv("BINANCE_KZ_TRADE_SECRET"))
-        return cls(state, api, os.getenv("BINANCE_KZ_ACCOUNT_UID"))
+        # A downgraded key can still reconcile submitted orders. Every submission checks trade rights.
+        return cls.connect_verified(state, api, os.getenv("BINANCE_KZ_ACCOUNT_UID"), for_trade=False)[0]
+
+    @classmethod
+    def connect_verified(cls, state, transport, expected_uid, *, for_trade=True):
+        if not re.fullmatch(r"[1-9][0-9]{0,20}", str(expected_uid)):
+            raise LiveError("verified Binance Kazakhstan account UID required")
+        uid_hash = hashlib.sha256(str(expected_uid).encode()).hexdigest()
+        account = cls._verified_account(transport, uid_hash, for_trade=for_trade)
+        return cls(state, transport, expected_uid), account
+
+    def account_snapshot(self):
+        account = self._account(for_trade=False)
+        return {
+            "as_of": int(self.clock()),
+            "balances": [
+                {"asset": row["asset"], "free": fmt(number(row["free"])), "locked": fmt(number(row["locked"]))}
+                for row in account["balances"]
+            ],
+        }
 
     def snapshot(self):
         return read_live_status(self.state)
 
     def _account(self, *, for_trade=True):
-        api = self.transport.call
+        return self._verified_account(self.transport, self.uid_hash, for_trade=for_trade)
+
+    @staticmethod
+    def _verified_account(transport, uid_hash, *, for_trade):
+        api = transport.call
         if for_trade:
             perms = api("GET", "/sapi/v1/account/apiRestrictions")
             if (
@@ -251,7 +292,7 @@ class BinanceKZ:
         account = api("GET", "/api/v3/account", {"omitZeroBalances": "true"})
         uid = hashlib.sha256(str(account.get("uid")).encode()).hexdigest()
         if (
-            uid != self.uid_hash
+            uid != uid_hash
             or account.get("accountType") != "SPOT"
             or (for_trade and account.get("canTrade") is not True)
         ):
@@ -310,6 +351,12 @@ class BinanceKZ:
                 for k in ("standardCommission", "specialCommission", "taxCommission")
             )
         balances = {f["asset"]: fmt(number(f["free"])) for f in account["balances"]}
+        discount = commission.get("discount", {})
+        fee_in_base = (
+            discount.get("discountAsset") == pair["baseAsset"]
+            and discount.get("enabledForAccount") is True
+            and discount.get("enabledForSymbol") is True
+        )
         bid, ask = number(book["bidPrice"], positive=True), number(book["askPrice"], positive=True)
         if ask < bid or max(rates.values()) >= 1:
             raise LiveError("invalid order book or commission")
@@ -324,6 +371,7 @@ class BinanceKZ:
             "ask_qty": fmt(number(book["askQty"], positive=True)),
             "buy_fee_rate": fmt(rates["buyer"]),
             "sell_fee_rate": fmt(rates["seller"]),
+            "sell_base_fee_rate": fmt(rates["seller"] if fee_in_base else ZERO),
             "tick": fmt(number(price["tickSize"], positive=True)),
             "step": fmt(number(lot["stepSize"], positive=True)),
             "min_qty": fmt(number(lot["minQty"])),
@@ -434,6 +482,8 @@ class BinanceKZ:
             ).fetchone()
             if busy or db.execute("SELECT 1 FROM orders WHERE state='PENDING'").fetchone():
                 raise LiveError("existing strategy exposure or unresolved fills")
+            if db.execute("SELECT 1 FROM manual_tickets WHERE state='PENDING'").fetchone():
+                raise LiveError("manual order is awaiting reconciliation")
             if self.clock() >= min(entry_deadline, exit_at):
                 raise LiveError("entry expired before submission")
             db.execute(
@@ -504,13 +554,18 @@ class BinanceKZ:
         with _db(self.db_path) as db, db:
             db.execute("UPDATE orders SET note=? WHERE client_id=? AND state='PENDING'", (message, cid))
 
-    def _settle(self, cid, symbol, result):
-        with _db(self.db_path) as db:
-            order = db.execute("SELECT * FROM orders WHERE client_id=?", (cid,)).fetchone()
-        if order["state"] != "PENDING":
-            return
+    @staticmethod
+    def _consistent_progress(order, venue_id, filled, total):
+        return (
+            order["venue_id"] in (None, venue_id)
+            and (order["filled_qty"] is None or number(order["filled_qty"]) <= filled)
+            and (order["filled_usdt"] is None or number(order["filled_usdt"]) <= total)
+        )
+
+    @staticmethod
+    def validate_order(order, symbol, result):
         if (
-            result.get("clientOrderId") != cid
+            result.get("clientOrderId") != order["client_id"]
             or result.get("symbol") != symbol
             or result.get("side") != order["side"]
             or result.get("type") != "LIMIT"
@@ -518,6 +573,7 @@ class BinanceKZ:
             or number(result["origQty"]) != number(order["qty"])
             or number(result["price"]) != number(order["limit_px"])
             or type(result.get("orderId")) is not int
+            or result["orderId"] < 0
         ):
             raise LiveError("exchange order identity does not match durable intent")
         venue_id = result["orderId"]
@@ -526,14 +582,13 @@ class BinanceKZ:
         total = number(result["cummulativeQuoteQty"])
         if filled > number(order["qty"]):
             raise LiveError("exchange fill exceeds authorized quantity")
-        if status not in TERMINAL:
-            with _db(self.db_path) as db, db:
-                db.execute(
-                    """UPDATE orders SET venue_status=?,venue_id=?,filled_qty=?,filled_usdt=?
-                              WHERE client_id=? AND state='PENDING'""",
-                    (status, venue_id, fmt(filled), fmt(total), cid),
-                )
-            return
+        if status == "FILLED" and filled != number(order["qty"]):
+            raise LiveError("exchange reports FILLED with incomplete quantity")
+        if not BinanceKZ._consistent_progress(order, venue_id, filled, total):
+            raise LiveError("exchange order ID changed or cumulative fills decreased")
+        return venue_id, status, filled, total
+
+    def verified_trades(self, order, symbol, venue_id, filled, total):
         trades = []
         if filled:
             # An IOC may sweep several levels. Never infer an unreported commission from a cumulative total.
@@ -552,15 +607,19 @@ class BinanceKZ:
         buy = order["side"] == "BUY"
         data_qty, data_quote = ZERO, ZERO
         seen = set()
+        quote_unit = None
         for trade in trades:
             tid = trade["id"]
             if (
-                trade["orderId"] != venue_id
+                type(trade["orderId"]) is not int
+                or trade["orderId"] != venue_id
                 or trade["symbol"] != symbol
                 or trade["isBuyer"] is not buy
                 or type(tid) is not int
+                or tid < 0
                 or tid in seen
                 or type(trade["time"]) is not int
+                or trade["time"] <= 0
             ):
                 raise LiveError("invalid fill identity")
             seen.add(tid)
@@ -569,24 +628,66 @@ class BinanceKZ:
             px = number(trade["price"], positive=True)
             if (buy and px > number(order["limit_px"])) or (not buy and px < number(order["limit_px"])):
                 raise LiveError("fill outside submitted limit")
+            if usd != q * px:
+                # quoteQty may be rounded to the symbol's quote precision. Fetch it only
+                # for non-exact fills, including historical orders without stored metadata.
+                if quote_unit is None:
+                    pairs = self.transport.call("GET", "/api/v3/exchangeInfo", {"symbol": symbol})["symbols"]
+                    if len(pairs) != 1 or pairs[0]["symbol"] != symbol or pairs[0]["quoteAsset"] != "USDT":
+                        raise LiveError("quote precision unavailable for this order")
+                    digits = pairs[0].get("quoteAssetPrecision")
+                    if type(digits) is not int or not 0 <= digits <= 18:
+                        raise LiveError("unknown quote asset precision")
+                    quote_unit = Decimal(1).scaleb(-digits)
+                if abs(usd - q * px) >= quote_unit or snap(usd, quote_unit) != usd:
+                    raise LiveError("fill quote amount does not agree with its price and quantity")
             fee = number(trade["commission"])
             asset = trade["commissionAsset"]
+            if not isinstance(asset, str) or not asset:
+                raise LiveError("missing commission asset")
             if asset == symbol[:-4]:
                 base_fee += fee
             elif asset == "USDT":
                 quote_fee += fee
             elif fee:
                 valued = False
-            amounts.append((cid, tid, fmt(px), fmt(q), fmt(usd), fmt(fee), asset, trade["time"]))
+            amounts.append((order["client_id"], tid, fmt(px), fmt(q), fmt(usd), fmt(fee), asset, trade["time"]))
             data_qty += q
             data_quote += usd
         if (data_qty, data_quote) != (filled, total):
+            return None
+        if base_fee > filled or quote_fee > total:
+            raise LiveError("reported fee exceeds filled quantity or quote amount")
+        return amounts, base_fee, quote_fee, valued
+
+    def _settle(self, cid, symbol, result):
+        with _db(self.db_path) as db:
+            order = db.execute("SELECT * FROM orders WHERE client_id=?", (cid,)).fetchone()
+        if order["state"] != "PENDING":
+            return
+        venue_id, status, filled, total = self.validate_order(order, symbol, result)
+        if status not in TERMINAL:
+            with _db(self.db_path) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                latest = db.execute("SELECT * FROM orders WHERE client_id=?", (cid,)).fetchone()
+                if latest["state"] != "PENDING" or not self._consistent_progress(latest, venue_id, filled, total):
+                    return
+                db.execute(
+                    """UPDATE orders SET venue_status=?,venue_id=?,filled_qty=?,filled_usdt=?
+                              WHERE client_id=? AND state='PENDING'""",
+                    (status, venue_id, fmt(filled), fmt(total), cid),
+                )
+            return
+        evidence = self.verified_trades(order, symbol, venue_id, filled, total)
+        if evidence is None:
             self._note(cid, "awaiting complete reconciled trade history")
             return
+        amounts, base_fee, quote_fee, valued = evidence
+        buy = order["side"] == "BUY"
         with _db(self.db_path) as db, db:
             db.execute("BEGIN IMMEDIATE")
             saved = db.execute("SELECT * FROM orders WHERE client_id=?", (cid,)).fetchone()
-            if saved["state"] != "PENDING":
+            if saved["state"] != "PENDING" or not self._consistent_progress(saved, venue_id, filled, total):
                 return
             pos = db.execute("SELECT * FROM positions WHERE id=?", (order["pos"],)).fetchone()
             qty = number(pos["qty"]) + (filled if buy else -filled) - base_fee
@@ -612,7 +713,7 @@ class BinanceKZ:
                 )
             else:
                 proceeds = number(pos["proceeds"]) + total - quote_fee
-                stamp = max((t["time"] for t in trades), default=int(self.clock() * 1000)) // 1000
+                stamp = max((t[-1] for t in amounts), default=int(self.clock() * 1000)) // 1000
                 db.execute(
                     """UPDATE positions SET qty=?,proceeds=?,status=?,closed_at=?,priced=? WHERE id=?""",
                     (
@@ -672,7 +773,8 @@ class BinanceKZ:
             market = self.preflight(symbol)
             price = snap(number(market["bid"]), number(market["tick"]), ROUND_CEILING)
             owned = number(pos["qty"])
-            qty = self._quantity(market, min(owned, number(market["free_base"]), number(market["bid_qty"])), price)
+            available = min(owned, number(market["free_base"])) / (1 + number(market["sell_base_fee_rate"]))
+            qty = self._quantity(market, min(available, number(market["bid_qty"])), price)
             if not self._valid(market, qty, price):
                 # Final below-lot dust after a confirmed sale is segregated, with zero recovery value.
                 tradable = snap(owned, number(market["step"]))

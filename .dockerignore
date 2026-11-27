@@ -10,3 +10,5 @@ var
 state
 backups
 *.sqlite*
+**/owner-funding.json
+**/trading.env
